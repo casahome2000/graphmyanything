@@ -1,0 +1,154 @@
+name: Release bookkeeping
+
+on:
+  push:
+    branches: [master]
+    paths:
+      - packages/mcp-server/package.json
+  workflow_dispatch:
+    inputs:
+      skip_version_bump_check:
+        description: Run for current package.json version even if unchanged on master
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+  id-token: write
+
+env:
+  MCP_PUBLISHER_VERSION: v1.8.1
+  PKG_DIR: packages/mcp-server
+
+jobs:
+  bookkeeping:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Read package version
+        id: meta
+        run: |
+          set -euo pipefail
+          VERSION=$(jq -r .version "${PKG_DIR}/package.json")
+          echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
+          echo "tag=v${VERSION}" >> "$GITHUB_OUTPUT"
+
+      - name: Skip if package.json version did not change
+        id: gate
+        env:
+          SKIP_CHECK: ${{ github.event_name == 'workflow_dispatch' && inputs.skip_version_bump_check == 'true' }}
+        run: |
+          set -euo pipefail
+          if [ "${SKIP_CHECK}" = "true" ]; then
+            echo "run=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            echo "run=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          CUR="${{ steps.meta.outputs.version }}"
+          PREV=$(git show HEAD^:"${PKG_DIR}/package.json" 2>/dev/null | jq -r .version || echo "")
+          if [ -z "$PREV" ] || [ "$CUR" != "$PREV" ]; then
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "run=false" >> "$GITHUB_OUTPUT"
+            echo "package.json version unchanged (${CUR}); skipping bookkeeping."
+          fi
+
+      - name: Sync server.json version
+        if: steps.gate.outputs.run == 'true'
+        run: |
+          set -euo pipefail
+          VERSION="${{ steps.meta.outputs.version }}"
+          jq --arg v "$VERSION" '
+            .version = $v
+            | .packages[0].version = $v
+          ' "${PKG_DIR}/server.json" > /tmp/server.json && mv /tmp/server.json "${PKG_DIR}/server.json"
+          if ! git diff --quiet -- "${PKG_DIR}/server.json"; then
+            echo "::error::server.json version mismatch; commit synced server.json with package.json before merging."
+            git diff "${PKG_DIR}/server.json"
+            exit 1
+          fi
+
+      - name: Create git tag if missing
+        if: steps.gate.outputs.run == 'true'
+        env:
+          TAG: ${{ steps.meta.outputs.tag }}
+        run: |
+          set -euo pipefail
+          if git ls-remote --tags origin "refs/tags/${TAG}" | grep -q .; then
+            echo "Tag ${TAG} already exists on origin."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git tag -a "${TAG}" -m "graphmyanything-mcp ${{ steps.meta.outputs.version }}" "${GITHUB_SHA}"
+          git push origin "${TAG}"
+
+      - name: Create GitHub release if missing
+        if: steps.gate.outputs.run == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.meta.outputs.version }}
+          TAG: ${{ steps.meta.outputs.tag }}
+        run: |
+          set -euo pipefail
+          if gh release view "${TAG}" >/dev/null 2>&1; then
+            echo "Release ${TAG} already exists."
+            exit 0
+          fi
+          BODY_FILE=/tmp/release-notes.md
+          {
+            echo "Build once, ask forever."
+            echo ""
+            echo '```'
+            echo "npx -y graphmyanything-mcp@${VERSION}"
+            echo '```'
+            echo ""
+            awk -v ver="${VERSION}" '
+              $0 ~ "^## " ver " " { found=1; next }
+              found && /^## / { exit }
+              found { print }
+            ' "${PKG_DIR}/CHANGELOG.md"
+          } > "${BODY_FILE}"
+          gh release create "${TAG}" \
+            --title "graphmyanything-mcp ${VERSION}" \
+            --notes-file "${BODY_FILE}" \
+            "${GITHUB_SHA}"
+
+      - name: Install cosign
+        if: steps.gate.outputs.run == 'true'
+        uses: sigstore/cosign-installer@6f9f17788090df1f26f669e9d70d6ae9567deba6 # v4.1.2
+
+      - name: Download and verify mcp-publisher
+        if: steps.gate.outputs.run == 'true'
+        working-directory: packages/mcp-server
+        run: |
+          set -euo pipefail
+          os="$(uname -s | tr '[:upper:]' '[:lower:]')"
+          arch="$(uname -m | sed 's/x86_64/amd64/;s/aarch64/arm64/')"
+          archive="mcp-publisher_${os}_${arch}.tar.gz"
+          base_url="https://github.com/modelcontextprotocol/registry/releases/download/${MCP_PUBLISHER_VERSION}"
+
+          curl --fail --location --silent --show-error --output "$archive" "$base_url/$archive"
+          curl --fail --location --silent --show-error --output "$archive.sigstore.json" "$base_url/$archive.sigstore.json"
+          cosign verify-blob \
+            --bundle "$archive.sigstore.json" \
+            --certificate-identity "https://github.com/modelcontextprotocol/registry/.github/workflows/release.yml@refs/tags/${MCP_PUBLISHER_VERSION}" \
+            --certificate-oidc-issuer "https://token.actions.githubusercontent.com" \
+            "$archive"
+          tar xzf "$archive" mcp-publisher
+          rm -f "$archive" "$archive.sigstore.json"
+
+      - name: Publish to MCP Registry
+        if: steps.gate.outputs.run == 'true'
+        working-directory: packages/mcp-server
+        run: |
+          set -euo pipefail
+          ./mcp-publisher login github-oidc
+          ./mcp-publisher validate
+          ./mcp-publisher publish

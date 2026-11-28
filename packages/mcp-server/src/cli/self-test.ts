@@ -6,6 +6,7 @@ import {
 } from "../hosted/credential-refresh.js";
 import { MIN_NODE, nodeTooOld } from "../bootstrap.js";
 import { resolveApiKey } from "../mode.js";
+import { doctorWarnIfPinnedBehindLatest } from "../setup/mcp-config-pin.js";
 
 export async function runSelfTest(): Promise<number> {
   let exit = 0;
@@ -20,6 +21,8 @@ export async function runSelfTest(): Promise<number> {
 
   const key = resolveApiKey();
   console.log(formatApiKeyStorageLine());
+
+  await doctorWarnIfPinnedBehindLatest();
 
   try {
     await new HostedClient({ apiKey: "" }).deviceStart();

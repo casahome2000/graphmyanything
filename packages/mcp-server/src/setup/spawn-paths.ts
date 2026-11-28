@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
-import { PACKAGE_VERSION } from "../version.js";
+import { GRAPHMYANYTHING_NPX_PACKAGE } from "../lib/npx-package.js";
 
 export function resolveNodePath(): string {
   try {
@@ -30,14 +30,14 @@ export function resolveNpxCliPath(nodePath = resolveNodePath()): string | undefi
   return undefined;
 }
 
-/** MCP server spawn for client JSON (absolute paths, pinned version). */
+/** MCP server spawn for client JSON (absolute paths, @latest package). */
 export function buildMcpServerEntry(): {
   command: string;
   args: string[];
 } {
   const npx = resolveNpxCliPath();
   const node = resolveNodePath();
-  const pin = `graphmyanything-mcp@${PACKAGE_VERSION}`;
+  const pin = GRAPHMYANYTHING_NPX_PACKAGE;
   if (npx) {
     return {
       command: npx,

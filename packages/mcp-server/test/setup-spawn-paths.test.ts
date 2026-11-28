@@ -4,13 +4,13 @@ import {
   buildMcpServerEntry,
   resolveNodePath,
 } from "../src/setup/spawn-paths.js";
-import { PACKAGE_VERSION } from "../src/version.js";
+import { GRAPHMYANYTHING_NPX_PACKAGE } from "../src/lib/npx-package.js";
 
 describe("buildMcpServerEntry", () => {
-  it("uses absolute command path and pinned package version", () => {
+  it("uses absolute command path and @latest package", () => {
     const entry = buildMcpServerEntry();
     expect(path.isAbsolute(entry.command)).toBe(true);
-    expect(entry.args.join(" ")).toContain(`graphmyanything-mcp@${PACKAGE_VERSION}`);
+    expect(entry.args.join(" ")).toContain(GRAPHMYANYTHING_NPX_PACKAGE);
   });
 
   it("node path is absolute", () => {
