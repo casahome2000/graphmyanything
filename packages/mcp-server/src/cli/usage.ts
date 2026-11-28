@@ -63,7 +63,7 @@ const COMMAND_HELP: Record<string, string> = {
   setup: `graphmyanything-mcp setup [client] — Add graphmyanything to your MCP client
 
 Detects Cursor, Claude Desktop, Claude Code, VS Code, or Windsurf. Writes absolute
-npx paths (pinned version) into the client config (backup first). Optionally runs
+npx paths with graphmyanything-mcp@latest into the client config (backup first). Optionally runs
 account sign-in (device code). Does not replace other MCP servers.
 
 Usage:
