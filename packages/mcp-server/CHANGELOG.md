@@ -1,9 +1,13 @@
 # Changelog
 
-## Unreleased
+## 0.2.13 — 2026-11-28
 
 ### Changed
-- **`setup` / `install`:** MCP client configs now use `graphmyanything-mcp@latest` instead of pinning the running package version. Doctor warns when an existing config pins an older release than npm `latest`.
+- **`setup` / `install`:** MCP client configs use `graphmyanything-mcp@latest` instead of pinning the running package version; sync/chart/doctor CLI hints use `@latest` as well.
+- **Doctor:** warns when an existing MCP client config pins a semver older than npm `latest`.
+
+### Added
+- **Release bookkeeping:** GitHub Actions workflow on `master` `package.json` version bumps (or manual dispatch) idempotently creates `vX.Y.Z` tag, GitHub release, and MCP Registry `server.json` publish via `mcp-publisher` and GitHub OIDC (no npm).
 
 ## 0.2.12 — 2026-11-28
 
