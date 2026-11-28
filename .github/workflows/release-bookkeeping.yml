@@ -42,6 +42,8 @@ jobs:
         id: gate
         env:
           SKIP_CHECK: ${{ github.event_name == 'workflow_dispatch' && inputs.skip_version_bump_check == 'true' }}
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.meta.outputs.tag }}
         run: |
           set -euo pipefail
           if [ "${SKIP_CHECK}" = "true" ]; then
@@ -58,7 +60,14 @@ jobs:
           if git diff --name-only HEAD^ HEAD | grep -q '^\.github/workflows/release-bookkeeping\.yml$'; then
             WORKFLOW_CHANGED=true
           fi
-          if [ -z "$PREV" ] || [ "$CUR" != "$PREV" ] || [ "$WORKFLOW_CHANGED" = "true" ]; then
+          RELEASE_MISSING=false
+          if git ls-remote --tags origin "refs/tags/${TAG}" | grep -q .; then
+            if ! gh release view "${TAG}" >/dev/null 2>&1; then
+              RELEASE_MISSING=true
+              echo "Tag ${TAG} exists but GitHub release is missing; running catch-up bookkeeping."
+            fi
+          fi
+          if [ -z "$PREV" ] || [ "$CUR" != "$PREV" ] || [ "$WORKFLOW_CHANGED" = "true" ] || [ "$RELEASE_MISSING" = "true" ]; then
             echo "run=true" >> "$GITHUB_OUTPUT"
           else
             echo "run=false" >> "$GITHUB_OUTPUT"
@@ -113,16 +122,16 @@ jobs:
             echo "npx -y graphmyanything-mcp@${VERSION}"
             echo '```'
             echo ""
-            awk -v ver="${VERSION}" '
-              $0 ~ "^## " ver " " { found=1; next }
-              found && /^## / { exit }
-              found { print }
-            ' "${PKG_DIR}/CHANGELOG.md"
+          awk -v ver="${VERSION}" '
+            $0 ~ "^## " ver "([[:space:]]|$)" { found=1; next }
+            found && /^## / { exit }
+            found { print }
+          ' "${PKG_DIR}/CHANGELOG.md"
           } > "${BODY_FILE}"
           gh release create "${TAG}" \
             --title "graphmyanything-mcp ${VERSION}" \
             --notes-file "${BODY_FILE}" \
-            "${GITHUB_SHA}"
+            --target "${GITHUB_SHA}"
 
       - name: Install cosign
         if: steps.gate.outputs.run == 'true'
