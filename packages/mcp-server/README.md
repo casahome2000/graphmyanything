@@ -27,7 +27,7 @@ Agents: MCP resources **`usage-guide`** and **`chart-guide`**; initialize includ
 npx graphmyanything-mcp setup
 ```
 
-(`install` is an alias.) Writes your client MCP config (absolute paths, pinned version), backs up the old file, and can run sign-in. **`sync` only links your account** — it does not enable MCP in the client.
+(`install` is an alias.) Writes your client MCP config (absolute paths, `graphmyanything-mcp@latest`), backs up the old file, and can run sign-in. **`sync` only links your account** — it does not enable MCP in the client.
 
 Manual / latest from npm:
 

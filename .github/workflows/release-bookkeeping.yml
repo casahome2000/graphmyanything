@@ -5,6 +5,8 @@ on:
     branches: [master]
     paths:
       - packages/mcp-server/package.json
+      - packages/mcp-server/server.json
+      - .github/workflows/release-bookkeeping.yml
   workflow_dispatch:
     inputs:
       skip_version_bump_check:
@@ -52,27 +54,29 @@ jobs:
           fi
           CUR="${{ steps.meta.outputs.version }}"
           PREV=$(git show HEAD^:"${PKG_DIR}/package.json" 2>/dev/null | jq -r .version || echo "")
-          if [ -z "$PREV" ] || [ "$CUR" != "$PREV" ]; then
+          WORKFLOW_CHANGED=false
+          if git diff --name-only HEAD^ HEAD | grep -q '^\.github/workflows/release-bookkeeping\.yml$'; then
+            WORKFLOW_CHANGED=true
+          fi
+          if [ -z "$PREV" ] || [ "$CUR" != "$PREV" ] || [ "$WORKFLOW_CHANGED" = "true" ]; then
             echo "run=true" >> "$GITHUB_OUTPUT"
           else
             echo "run=false" >> "$GITHUB_OUTPUT"
             echo "package.json version unchanged (${CUR}); skipping bookkeeping."
           fi
 
-      - name: Sync server.json version
+      - name: Verify server.json version
         if: steps.gate.outputs.run == 'true'
         run: |
           set -euo pipefail
           VERSION="${{ steps.meta.outputs.version }}"
-          jq --arg v "$VERSION" '
-            .version = $v
-            | .packages[0].version = $v
-          ' "${PKG_DIR}/server.json" > /tmp/server.json && mv /tmp/server.json "${PKG_DIR}/server.json"
-          if ! git diff --quiet -- "${PKG_DIR}/server.json"; then
-            echo "::error::server.json version mismatch; commit synced server.json with package.json before merging."
-            git diff "${PKG_DIR}/server.json"
+          ROOT_VER=$(jq -r .version "${PKG_DIR}/server.json")
+          PKG0_VER=$(jq -r '.packages[0].version' "${PKG_DIR}/server.json")
+          if [ "$ROOT_VER" != "$VERSION" ] || [ "$PKG0_VER" != "$VERSION" ]; then
+            echo "::error::server.json must match package.json version ${VERSION} (root=${ROOT_VER}, packages[0]=${PKG0_VER})."
             exit 1
           fi
+          echo "server.json version OK (${VERSION})"
 
       - name: Create git tag if missing
         if: steps.gate.outputs.run == 'true'
