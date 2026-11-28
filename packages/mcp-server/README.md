@@ -62,7 +62,7 @@ npx graphmyanything-mcp logout
 
 API keys are stored in the **OS keychain** when available (macOS Keychain, Linux `secret-tool`, Windows Credential Manager). Otherwise they stay in `~/.graphmyanything/credentials.json` (`0600`, `_warning` field). Legacy `config.json` is still read and migrated. Env override: `GRAPHMYANYTHING_API_KEY` or `GMA_API_KEY`. **Agents must never read credential files** (see `llms.txt`).
 
-**Preflight:** `npx graphmyanything-mcp doctor` (or `--self-test`) checks Node, saved credentials (masked), and API reachability. **`--version`** / **`-v`** print the package version.
+**Preflight:** `npx graphmyanything-mcp doctor` (or `--self-test`) checks Node, saved credentials (masked), and API reachability. If your MCP client config still pins an older `graphmyanything-mcp@0.2.x`, doctor warns to switch to `graphmyanything-mcp@latest` and restart the server. **`--version`** / **`-v`** print the package version.
 
 When you run `graphmyanything-mcp` on a **TTY** (not launched by a client), it prints a short install check on **stderr** and **exits** — run **`setup`** next. Your IDE launches the same command with **piped stdio**, which starts the server. Use **`--stdio`** to force server mode in a terminal for manual testing.
 
@@ -113,7 +113,7 @@ See [hosted API](https://github.com/casahome2000/graphmyanything/blob/master/doc
 }
 ```
 
-Pin a version (optional): `"graphmyanything-mcp@<!-- fact:package.version -->0.2.12<!-- /fact -->"` as the second arg.
+`setup` writes `"graphmyanything-mcp@latest"` as the npx package arg. Pin a specific version only if you need reproducibility (optional): `"graphmyanything-mcp@<!-- fact:package.version -->0.2.12<!-- /fact -->"` as the second arg.
 
 ## Claude Desktop
 

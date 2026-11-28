@@ -6,7 +6,7 @@ import {
   mergeGraphmyanythingServer,
   type McpServerEntry,
 } from "../src/setup/merge-config.js";
-import { PACKAGE_VERSION } from "../src/version.js";
+import { GRAPHMYANYTHING_NPX_PACKAGE } from "../src/lib/npx-package.js";
 
 describe("mergeGraphmyanythingServer", () => {
   let tmp: string;
@@ -32,7 +32,7 @@ describe("mergeGraphmyanythingServer", () => {
     );
     const entry: McpServerEntry = {
       command: "/usr/bin/npx",
-      args: ["-y", `graphmyanything-mcp@${PACKAGE_VERSION}`],
+      args: ["-y", GRAPHMYANYTHING_NPX_PACKAGE],
     };
     mergeGraphmyanythingServer(configPath, entry);
     const out = JSON.parse(fs.readFileSync(configPath, "utf8")) as {

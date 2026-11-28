@@ -9,7 +9,7 @@ import {
   isApiKeyRejectedError,
   staleApiKeyToolError,
 } from "../src/hosted/credential-refresh.js";
-import { PACKAGE_VERSION } from "../src/version.js";
+import { GRAPHMYANYTHING_NPX_PACKAGE } from "../src/lib/npx-package.js";
 import { runTrack, type ToolRuntime } from "../src/tools/runtime.js";
 import { createMockHostedApi } from "./hosted-mock.js";
 import { HostedApiError } from "../src/hosted/client.js";
@@ -129,7 +129,7 @@ describe("runTrack credential refresh", () => {
       resolveApiKey: () => "gma_stale_key",
     };
     await expect(runTrack(rt, { metric: "bad", value: 1 })).rejects.toThrow(
-      PACKAGE_VERSION,
+      GRAPHMYANYTHING_NPX_PACKAGE,
     );
     db.close();
   });

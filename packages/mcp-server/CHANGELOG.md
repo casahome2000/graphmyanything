@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+### Changed
+- **`setup` / `install`:** MCP client configs now use `graphmyanything-mcp@latest` instead of pinning the running package version. Doctor warns when an existing config pins an older release than npm `latest`.
+
 ## 0.2.12 — 2026-11-28
 
 ### Added

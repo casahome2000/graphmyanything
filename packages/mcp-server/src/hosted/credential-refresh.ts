@@ -1,4 +1,4 @@
-import { PACKAGE_VERSION } from "../version.js";
+import { GRAPHMYANYTHING_NPX_SYNC_CMD } from "../lib/npx-package.js";
 import { resolveApiKey } from "../mode.js";
 import { HostedApiError, HostedClient } from "./client.js";
 
@@ -16,12 +16,12 @@ export function isApiKeyRejectedError(error: unknown): boolean {
 
 export function staleApiKeyToolError(): Error {
   return new Error(
-    `API key rejected (revoked or stale). Run \`npx -y graphmyanything-mcp@${PACKAGE_VERSION} sync\`, then restart the MCP server (reload mcp.json in your client) so the running process picks up the new key.`,
+    `API key rejected (revoked or stale). Run \`${GRAPHMYANYTHING_NPX_SYNC_CMD}\`, then restart the MCP server (reload mcp.json in your client) so the running process picks up the new key.`,
   );
 }
 
 export function formatDoctorSyncCommand(): string {
-  return `npx -y graphmyanything-mcp@${PACKAGE_VERSION} sync`;
+  return GRAPHMYANYTHING_NPX_SYNC_CMD;
 }
 
 export async function callWithCredentialRefresh<T>(

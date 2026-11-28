@@ -1,8 +1,8 @@
-import { PACKAGE_VERSION } from "../version.js";
+import { GRAPHMYANYTHING_NPX_SYNC_CMD } from "./npx-package.js";
 
 export function chartShareRequiresSignInMessage(): string {
   return (
-    `Hosted chart links require sign-in. Run \`npx -y graphmyanything-mcp@${PACKAGE_VERSION} sync\`, then call chart again. ` +
+    `Hosted chart links require sign-in. Run \`${GRAPHMYANYTHING_NPX_SYNC_CMD}\`, then call chart again. ` +
     `Do not edit MCP config; just retry after sync.`
   );
 }

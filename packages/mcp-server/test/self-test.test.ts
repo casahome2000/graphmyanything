@@ -3,7 +3,7 @@ import os from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { runSelfTest } from "../src/cli/self-test.js";
-import { PACKAGE_VERSION } from "../src/version.js";
+import { GRAPHMYANYTHING_NPX_SYNC_CMD } from "../src/lib/npx-package.js";
 import { writeConfig } from "../src/config.js";
 import { createMockHostedApi } from "./hosted-mock.js";
 
@@ -48,7 +48,7 @@ describe("runSelfTest hosted API messaging", () => {
       "Hosted API: API key rejected (revoked or from a deleted account)",
     );
     expect(lines).toContainEqual(
-      `Next: npx -y graphmyanything-mcp@${PACKAGE_VERSION} sync`,
+      `Next: ${GRAPHMYANYTHING_NPX_SYNC_CMD}`,
     );
     expect(lines.some((l) => l.includes("unreachable"))).toBe(false);
   });

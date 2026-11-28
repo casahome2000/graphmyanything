@@ -14,9 +14,8 @@ Carlos must configure npm **before** the first tag-driven publish:
 
 ## Cut a release
 
-1. Bump `version` in `package.json` and `server.json`, merge to `master`.
-2. Tag from `master`: `git tag mcp-v0.1.2` (prefix must be `mcp-v`).
-3. Push the tag: `git push origin mcp-v0.1.2`.
-4. GitHub Actions (`.github/workflows/publish-mcp.yml`) runs `npm ci`, `build`, `test`, then `npm publish --access public --provenance` from `packages/mcp-server`.
+1. Bump `version` in `package.json` and `server.json`, update `CHANGELOG.md`, merge to `master`.
+2. **Release bookkeeping (GitHub + MCP Registry):** `.github/workflows/release-bookkeeping.yml` runs when `packages/mcp-server/package.json` changes on `master`. It idempotently creates tag `vX.Y.Z`, the GitHub release, and publishes `server.json` to the official MCP Registry (GitHub OIDC via `mcp-publisher`, no secrets). You can also run it manually from the Actions tab.
+3. **npm:** After Carlos approves publish, push tag `mcp-vX.Y.Z` (prefix must be `mcp-v`). `.github/workflows/publish-mcp.yml` runs `npm publish --access public --provenance`.
 
-Do not publish manually from a laptop unless the workflow is broken.
+Do not publish npm or registry manually from a laptop unless the workflow is broken.
