@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "package": {
     "name": "graphmyanything-mcp",
-    "version": "0.2.12"
+    "version": "0.2.13"
   },
   "tools": {
     "count": 5,
