@@ -73,25 +73,6 @@ export const GMA_TOOL_CATALOG: ToolDef[] = [
     },
   },
   {
-    name: "chart",
-    title: "Chart",
-    description: CHART_TOOL_DESCRIPTION,
-    inputSchema: {
-      type: "object",
-      properties: {
-        metric: { type: "string" },
-        metrics: { type: "array", items: { type: "string" } },
-        series: { type: "array" },
-        range: { type: "string", description: RANGE_DESCRIBE },
-        type: { type: "string", enum: ["line", "bar", "area"] },
-        theme: { type: "string", enum: ["dark", "light"] },
-        labels: { type: "string", enum: ["none", "last", "extremes", "all"] },
-        share: { type: "boolean", description: "Hosted share url (default true)." },
-        include_embed: { type: "boolean", description: "Hosted embed urls if true." },
-      },
-    },
-  },
-  {
     name: "forget",
     title: "Forget",
     description: FORGET_TOOL_DESCRIPTION,
@@ -112,6 +93,25 @@ export const GMA_TOOL_CATALOG: ToolDef[] = [
         },
       },
       required: ["metric"],
+    },
+  },
+  {
+    name: "chart",
+    title: "Chart",
+    description: CHART_TOOL_DESCRIPTION,
+    inputSchema: {
+      type: "object",
+      properties: {
+        metric: { type: "string" },
+        metrics: { type: "array", items: { type: "string" } },
+        series: { type: "array" },
+        range: { type: "string", description: RANGE_DESCRIBE },
+        type: { type: "string", enum: ["line", "bar", "area"] },
+        theme: { type: "string", enum: ["dark", "light"] },
+        labels: { type: "string", enum: ["none", "last", "extremes", "all"] },
+        share: { type: "boolean", description: "Hosted share url (default true)." },
+        include_embed: { type: "boolean", description: "Hosted embed urls if true." },
+      },
     },
   },
   {

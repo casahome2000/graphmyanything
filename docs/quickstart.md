@@ -126,7 +126,7 @@ The image sets `GRAPHMYANYTHING_DB_PATH=/data/metrics.db`. It installs `graphmya
 
 After the server shows up in your client's MCP list, try:
 
-> <!-- fact:copy.starterPrompt -->Using the graphmyanything MCP tools (track, query, insight, forget, chart), backfill the last 14 days of GitHub star counts for modelcontextprotocol/servers into metric github.stars.modelcontextprotocol.servers (use realistic illustrative daily values shaped around the public API), query the 14-day trend, give a one-line insight, then chart it as a dark line chart and return the live share link.<!-- /fact -->
+> <!-- fact:copy.starterPrompt -->Using the graphmyanything MCP server, backfill the last 14 days of GitHub star counts for modelcontextprotocol/servers into metric github.stars.modelcontextprotocol.servers (use realistic illustrative daily values shaped around the public API), query the 14-day trend, give a one-line insight, then chart it as a dark line chart and return the live share link.<!-- /fact -->
 
 **What you should see**
 

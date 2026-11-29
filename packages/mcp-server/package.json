@@ -1,7 +1,7 @@
 {
   "name": "graphmyanything-mcp",
   "version": "0.2.14",
-  "description": "Build once, ask forever. Chart & metric memory for AI agents: track, query, insight, forget, chart.",
+  "description": "Build once, ask forever. Agent metric memory: query, insight, and shareable charts.",
   "homepage": "https://graphmyanything.com",
   "license": "MIT",
   "type": "module",

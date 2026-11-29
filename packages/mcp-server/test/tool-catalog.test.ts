@@ -5,8 +5,15 @@ import {
   gmaToolsListJson,
   gmaToolsListTokenEstimate,
 } from "../src/tool-catalog.js";
+import { REGISTERED_MCP_TOOL_NAMES } from "../src/registered-tools.js";
 
 describe("GMA_TOOL_CATALOG", () => {
+  it("matches REGISTERED_MCP_TOOL_NAMES order and membership", () => {
+    expect(GMA_TOOL_CATALOG.map((t) => t.name)).toEqual([
+      ...REGISTERED_MCP_TOOL_NAMES,
+    ]);
+  });
+
   it("chart tool lists labels enum", () => {
     const chart = GMA_TOOL_CATALOG.find((t) => t.name === "chart");
     const props = chart?.inputSchema.properties as Record<string, { enum?: string[] }>;

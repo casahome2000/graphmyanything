@@ -73,6 +73,7 @@ npx -y graphmyanything-mcp@latest
 | **query** | Compact summary (latest, min, max, mean, trend, % change), optional downsampled points within a token budget | `query(metric="stripe.mrr", range="90d", token_budget=200, points="auto")` |
 | **insight** | Plain-English trend, anomalies, and a simple forecast | `insight(metric="stripe.mrr", range="90d")` |
 | **chart** | Labeled **640×320 SVG**; **local:** `path`; **hosted:** share `url` by default; `include_embed: true` for embed URLs; `share: false` keeps local-only | `chart(...)` → `url` and/or local `path` |
+| **guide** | Full usage or chart markdown (`topic`: `usage` \| `chart`; omit for both) | `guide(topic="usage")` |
 
 Schema details match [`packages/mcp-server/src/tool-catalog.ts`](packages/mcp-server/src/tool-catalog.ts).
 

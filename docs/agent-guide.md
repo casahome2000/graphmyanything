@@ -8,7 +8,7 @@ A condensed copy ships as the MCP resource **`usage-guide`** (`graphmyanything:/
 
 ---
 
-## The five tools
+## MCP tools (<!-- fact:tools.count -->6<!-- /fact -->)
 
 | Tool | Purpose |
 |------|---------|
@@ -17,6 +17,7 @@ A condensed copy ships as the MCP resource **`usage-guide`** (`graphmyanything:/
 | **query** | Terse numeric summary + optional LTTB downsampled `pts` within `token_budget` |
 | **insight** | Plain-English trend, MAD-based anomalies, naive linear forecast |
 | **chart** | 640×320 SVG; **hosted:** share `url` by default; `include_embed: true` for embed URLs; **local:** file `path` only |
+| **guide** | Full usage or chart markdown (`topic`: `usage` \| `chart`; omit for both) |
 
 Every tool response includes **`tokens_estimate`** (JSON string length ÷ 4 — approximate, not a tokenizer count).
 
@@ -154,7 +155,7 @@ Responses' **`tokens_estimate`** helps agents self-throttle; it counts the **too
 
 ## MCP discovery (for agent authors)
 
-- **`tools/list`** — five tools (`track`, `forget`, `query`, `insight`, `chart`); chart details shortened — see resources.
+- **`tools/list`** — <!-- fact:tools.count -->6<!-- /fact --> MCP tools (schemas in `tool-catalog.ts`); chart details shortened — see resources or call **`guide`**.
 - **`resources/list`** — `chart-guide`, `usage-guide`.
 - **Initialize `instructions`** — short pointer to read those resources.
 
