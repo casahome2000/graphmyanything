@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.2.15 — 2026-11-29
+
+### Added
+- **Season overlay:** `chart` `align: "season"` or `x: "day_of_year"` overlays multiple years on a shared month/day axis (local SVG and hosted query params).
+- **Chart labels:** optional `title`, `y_label`, per-series `label` / `metric_labels` with XML escape and length caps.
+- **Docs guard:** tests keep README tool tables, facts tool list, and registry copy aligned with registered MCP tools (six tools including `guide`).
+
+### Changed
+- **Wordmark:** Pro/founding hosted plan gates set `wordmark: false` on local backup SVGs (optional `wordmark` render flag, default true).
+- **MCP resources:** `resources/read` accepts bare guide names and common URI aliases; unknown URIs return helpful errors (no `Invalid URL`).
+- **Resilience:** unhandled rejections log to stderr; tool errors return JSON instead of exiting; chart writes use `0644`/`0755` with temp-dir fallback.
+- **Registry copy:** descriptions no longer enumerate tool names; token benchmark **712**-token catalog (6 tools).
+
 ## 0.2.14 — 2026-11-29
 
 ### Added

@@ -1,6 +1,6 @@
 {
   "name": "graphmyanything-mcp",
-  "version": "0.2.14",
+  "version": "0.2.15",
   "description": "Build once, ask forever. Agent metric memory: query, insight, and shareable charts.",
   "homepage": "https://graphmyanything.com",
   "license": "MIT",
