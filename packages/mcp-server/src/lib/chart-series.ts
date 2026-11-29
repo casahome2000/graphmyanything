@@ -6,6 +6,7 @@ import {
   alignBucketedSeries,
   alignedToDataPoints,
 } from "../vendor/core/time-buckets.js";
+import { alignMetricsToSeason } from "../vendor/core/season-align.js";
 import { seriesColorAt } from "../vendor/core/chart-series-colors.js";
 import type { ChartSeriesRenderInput } from "../vendor/core/svg-chart-multi.js";
 import type { ChartTheme } from "./svg-chart.js";
@@ -38,24 +39,38 @@ export function loadSeriesPoints(
   return byMetric;
 }
 
+export type ChartAlignMode = "calendar" | "season";
+
 export function buildAlignedChartSeries(
   series: SeriesInput[],
   byMetric: Record<string, DataPoint[]>,
   range: string | undefined,
   theme: ChartTheme,
+  align: ChartAlignMode = "calendar",
 ): ChartSeriesRenderInput[] {
   const filtered: Record<string, DataPoint[]> = {};
   for (const s of series) {
     filtered[s.name] = filterRowsByRange(byMetric[s.name] ?? [], range);
   }
+
+  if (align === "season") {
+    const season = alignMetricsToSeason(filtered);
+    return series.map((s, i) => {
+      const pts = season.pointsByMetric[s.name] ?? [];
+      const display = pts.length <= 500 ? pts : lttb(pts, 500);
+      return {
+        label: s.label ?? s.name,
+        customLabel: Boolean(s.label),
+        color: seriesColorAt(i, s.color, theme),
+        points: display,
+      };
+    });
+  }
+
   const allTs = Object.values(filtered).flatMap((rows) => rows.map((r) => r.ts));
   const span =
     allTs.length > 0 ? Math.max(...allTs) - Math.min(...allTs) : 0;
-  const pointsByMetric: Record<string, DataPoint[]> = {};
-  for (const [name, rows] of Object.entries(filtered)) {
-    pointsByMetric[name] = rows;
-  }
-  const aligned = alignBucketedSeries(pointsByMetric, span);
+  const aligned = alignBucketedSeries(filtered, span);
   return series.map((s, i) => {
     const alignedPts = alignedToDataPoints(
       aligned.buckets,
@@ -65,6 +80,7 @@ export function buildAlignedChartSeries(
       alignedPts.length <= 500 ? alignedPts : lttb(alignedPts, 500);
     return {
       label: s.label ?? s.name,
+      customLabel: Boolean(s.label),
       color: seriesColorAt(i, s.color, theme),
       points: display,
     };

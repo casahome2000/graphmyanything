@@ -262,18 +262,34 @@ export class HostedClient {
     metric?: string;
     metrics?: string[];
     series?: { name: string; label?: string; color?: string }[];
+    metric_labels?: Record<string, string>;
     range?: string;
     type?: string;
     theme?: string;
     labels?: string;
+    align?: string;
+    x?: string;
+    title?: string;
+    y_label?: string;
     share?: boolean;
   }): Promise<Record<string, unknown>> {
     const res = await this.fetchFn(
-      `${this.base}/chart${this.seriesQueryString(args, [
+      `${this.base}/chart${this.seriesQueryString(
+        {
+          ...args,
+          metric_labels: args.metric_labels
+            ? JSON.stringify(args.metric_labels)
+            : undefined,
+        },
+        [
         "range",
         "type",
         "theme",
         "labels",
+        "align",
+        "x",
+        "title",
+        "y_label",
         "share",
       ])}`,
       { headers: this.headers(false) },

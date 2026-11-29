@@ -3,7 +3,13 @@ import "./bootstrap.js";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import { openDatabase } from "./db.js";
-import { CHART_GUIDE_RESOURCE, CHART_TOOL_DESCRIPTION } from "./lib/chart-guide.js";
+import {
+  CHART_GUIDE_RESOURCE,
+  CHART_TOOL_DESCRIPTION,
+} from "./lib/chart-guide.js";
+import { registerGuideResources } from "./lib/mcp-resources.js";
+import { installMcpProcessGuards } from "./lib/process-guards.js";
+import { toolErrorPayload, wrapToolJson } from "./lib/mcp-tool-wrap.js";
 import {
   MCP_SERVER_INSTRUCTIONS,
   USAGE_GUIDE_RESOURCE,
@@ -31,6 +37,7 @@ import {
 import { PACKAGE_VERSION } from "./version.js";
 
 export async function startMcpServer(): Promise<void> {
+  installMcpProcessGuards();
   const db = openDatabase();
   const config = readConfig();
   const forcedMode = process.env.GRAPHMYANYTHING_MODE?.trim().toLowerCase();
@@ -55,43 +62,7 @@ export async function startMcpServer(): Promise<void> {
     { instructions: MCP_SERVER_INSTRUCTIONS },
   );
 
-  server.registerResource(
-    "chart-guide",
-    "graphmyanything://docs/chart-guide",
-    {
-      mimeType: "text/markdown",
-      description:
-        "When to pick line/bar/area, theme, labels, and range for the chart tool",
-    },
-    async () => ({
-      contents: [
-        {
-          uri: "graphmyanything://docs/chart-guide",
-          mimeType: "text/markdown",
-          text: CHART_GUIDE_RESOURCE,
-        },
-      ],
-    }),
-  );
-
-  server.registerResource(
-    "usage-guide",
-    "graphmyanything://docs/usage-guide",
-    {
-      mimeType: "text/markdown",
-      description:
-        "When to track, query, insight, or chart — naming, idempotency, freshness, token hints",
-    },
-    async () => ({
-      contents: [
-        {
-          uri: "graphmyanything://docs/usage-guide",
-          mimeType: "text/markdown",
-          text: USAGE_GUIDE_RESOURCE,
-        },
-      ],
-    }),
-  );
+  registerGuideResources(server);
 
   server.registerTool(
     "track",
@@ -101,12 +72,7 @@ export async function startMcpServer(): Promise<void> {
         "Upsert by metric+ts; written/replaced counts. Free reads last 90d by point ts; send all points at once.",
       inputSchema: trackToolInputSchema,
     },
-    async (args) => {
-      const result = await runTrack(rt, args);
-      return {
-        content: [{ type: "text", text: JSON.stringify(result) }],
-      };
-    },
+    wrapToolJson((args) => runTrack(rt, args)),
   );
 
   server.registerTool(
@@ -116,12 +82,7 @@ export async function startMcpServer(): Promise<void> {
       description: "Summary + optional LTTB series.",
       inputSchema: queryToolInputSchema,
     },
-    async (args) => {
-      const result = await runQuery(rt, args);
-      return {
-        content: [{ type: "text", text: JSON.stringify(result) }],
-      };
-    },
+    wrapToolJson((args) => runQuery(rt, args)),
   );
 
   server.registerTool(
@@ -131,12 +92,7 @@ export async function startMcpServer(): Promise<void> {
       description: "Trend, anomalies, naive forecast.",
       inputSchema: insightToolInputSchema,
     },
-    async (args) => {
-      const result = await runInsight(rt, args);
-      return {
-        content: [{ type: "text", text: JSON.stringify(result) }],
-      };
-    },
+    wrapToolJson((args) => runInsight(rt, args)),
   );
 
   server.registerTool(
@@ -146,12 +102,7 @@ export async function startMcpServer(): Promise<void> {
       description: FORGET_TOOL_DESCRIPTION,
       inputSchema: forgetToolInputSchema,
     },
-    async (args) => {
-      const result = await runForget(rt, args);
-      return {
-        content: [{ type: "text", text: JSON.stringify(result) }],
-      };
-    },
+    wrapToolJson((args) => runForget(rt, args)),
   );
 
   server.registerTool(
@@ -161,12 +112,7 @@ export async function startMcpServer(): Promise<void> {
       description: CHART_TOOL_DESCRIPTION,
       inputSchema: chartToolInputSchema,
     },
-    async (args) => {
-      const result = await runChart(rt, args);
-      return {
-        content: [{ type: "text", text: JSON.stringify(result) }],
-      };
-    },
+    wrapToolJson((args) => runChart(rt, args)),
   );
 
   server.registerTool(
@@ -178,18 +124,22 @@ export async function startMcpServer(): Promise<void> {
       inputSchema: guideToolInputSchema,
     },
     async (args) => {
-      const topic = args.topic;
-      let text = "";
-      if (topic === "chart") {
-        text = CHART_GUIDE_RESOURCE;
-      } else if (topic === "usage") {
-        text = USAGE_GUIDE_RESOURCE;
-      } else {
-        text = `${USAGE_GUIDE_RESOURCE}\n\n---\n\n${CHART_GUIDE_RESOURCE}`;
+      try {
+        const topic = args.topic;
+        let text = "";
+        if (topic === "chart") {
+          text = CHART_GUIDE_RESOURCE;
+        } else if (topic === "usage") {
+          text = USAGE_GUIDE_RESOURCE;
+        } else {
+          text = `${USAGE_GUIDE_RESOURCE}\n\n---\n\n${CHART_GUIDE_RESOURCE}`;
+        }
+        return { content: [{ type: "text" as const, text }] };
+      } catch (err) {
+        const message =
+          err instanceof Error ? err.message : "guide failed";
+        return toolErrorPayload(message);
       }
-      return {
-        content: [{ type: "text", text }],
-      };
     },
   );
 

@@ -134,6 +134,10 @@ Query params:
 
 - Single: `metric` (required if not multi), `range`, `type`, `theme`, `labels`, `share` (boolean, default `true`).
 - Multi (2–5): same `metrics` / `series` forms as insight.
+- Overlay: `align=season` or `x=day_of_year` maps each series onto a shared month/day axis (same logic as `packages/core/src/season-align.ts`).
+- Labels: optional `title`, `y_label`, and per-series `label` / `metric_labels` (see `packages/core/src/chart-text.ts` caps).
+
+**Web repo (share page renderer):** implement the same query params and reuse vendored `season-align`, `svg-chart-multi` season x-axis mode, and text sanitization from this monorepo when rendering hosted charts.
 
 **Response 200**
 

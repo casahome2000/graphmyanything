@@ -14,7 +14,7 @@
       "chart",
       "guide"
     ],
-    "listTokens": 660
+    "listTokens": 712
   },
   "benchmark": {
     "tokenizer": "o200k",
