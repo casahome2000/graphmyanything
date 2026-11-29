@@ -8,9 +8,9 @@ import { mcpSpawnEnv } from "./mcp-spawn-env.js";
 const root = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const serverJs = path.join(root, "dist/index.js");
 
-/** On-wire tools/list (chars÷4), local mode — measured 2026-11-29 after agent-efficiency PR. */
-export const ON_WIRE_TOOLS_LIST_TOKENS = 1174;
-const MAX_TOKEN_GROWTH = 150;
+/** On-wire tools/list (chars÷4), local mode — measured after season chart schema. */
+export const ON_WIRE_TOOLS_LIST_TOKENS = 1224;
+const MAX_TOKEN_GROWTH = 80;
 
 function rpc(
   child: ReturnType<typeof spawn>,

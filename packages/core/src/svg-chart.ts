@@ -1,4 +1,6 @@
 import type { DataPoint } from "./lttb.js";
+import { formatSeasonAxisTick } from "./season-align.js";
+import { chartYLabelText } from "./chart-text.js";
 
 export type ChartType = "line" | "bar" | "area";
 export type ChartTheme = "dark" | "light";
@@ -455,12 +457,20 @@ export function layoutValueLabels(
   return placed;
 }
 
+export type SingleChartRenderOptions = {
+  /** Title is already XML-escaped and should not pass through formatMetricLabel. */
+  rawTitle?: boolean;
+  yLabel?: string;
+  xAxis?: "calendar" | "season";
+};
+
 export function renderSvgChart(
   metric: string,
   points: DataPoint[],
   type: ChartType,
   theme: ChartTheme,
   labelsMode: ChartLabelsMode = "last",
+  options: SingleChartRenderOptions = {},
 ): string {
   const W = 640;
   const H = 320;
@@ -516,6 +526,11 @@ export function renderSvgChart(
     series = `<polyline fill="none" stroke="${t.stroke}" stroke-width="2" stroke-linejoin="round" points="${coords.join(" ")}"/>`;
   }
 
+  const yLabelEl = chartYLabelText(options.yLabel);
+  const yLabelSvg = yLabelEl
+    ? `<text x="${pad.l - 44}" y="${pad.t + innerH / 2}" text-anchor="middle" fill="${t.text}" font-size="10" font-family="system-ui,sans-serif" transform="rotate(-90 ${pad.l - 44} ${pad.t + innerH / 2})">${yLabelEl}</text>`
+    : "";
+
   const yGrid = yTicks
     .map((v) => {
       const y = scaleY(v);
@@ -533,7 +548,10 @@ export function renderSvgChart(
       const x = scaleX(tickTs);
       const anchor =
         i === 0 ? "start" : i === xTicks.length - 1 ? "end" : "middle";
-      const label = formatXAxisTick(tickTs, spanSec);
+      const label =
+        options.xAxis === "season"
+          ? formatSeasonAxisTick(tickTs)
+          : formatXAxisTick(tickTs, spanSec);
       return `<line x1="${x.toFixed(2)}" y1="${xAxisY}" x2="${x.toFixed(2)}" y2="${(baseY + 5).toFixed(2)}" stroke="${t.text}" opacity="0.45"/>
   <text x="${x.toFixed(2)}" y="${(baseY + 18).toFixed(2)}" text-anchor="${anchor}" fill="${t.text}" font-size="10" font-family="ui-monospace,monospace">${escapeXml(label)}</text>`;
     })
@@ -573,7 +591,8 @@ export function renderSvgChart(
 
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">
   <rect width="100%" height="100%" fill="${t.bg}" rx="8"/>
-  <text x="${pad.l}" y="22" fill="${titleFill}" font-family="system-ui,sans-serif" font-size="15" font-weight="600">${escapeXml(formatMetricLabel(metric))}</text>
+  <text x="${pad.l}" y="22" fill="${titleFill}" font-family="system-ui,sans-serif" font-size="15" font-weight="600">${options.rawTitle ? escapeXml(metric) : escapeXml(formatMetricLabel(metric))}</text>
+  ${yLabelSvg}
   <text x="${W - pad.r}" y="22" text-anchor="end" fill="${t.text}" font-size="11" font-family="system-ui,sans-serif">graphmyanything</text>
   ${yGrid}
   ${xBaseline}

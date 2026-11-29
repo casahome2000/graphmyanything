@@ -27,6 +27,7 @@ export function resolveSeriesFromToolArgs(args: {
   metric?: string;
   metrics?: string[];
   series?: SeriesInput[];
+  metric_labels?: Record<string, string>;
 }): SeriesInput[] {
   if (args.series && args.series.length > 0) {
     const parsed = dedupeSeries(
@@ -43,8 +44,15 @@ export function resolveSeriesFromToolArgs(args: {
   }
 
   if (args.metrics && args.metrics.length > 0) {
+    const labels = args.metric_labels ?? {};
     const parsed = dedupeSeries(
-      args.metrics.map(normalizeName).filter(Boolean).map((name) => ({ name })),
+      args.metrics
+        .map(normalizeName)
+        .filter(Boolean)
+        .map((name) => ({
+          name,
+          label: labels[name]?.trim() || undefined,
+        })),
     );
     if (parsed.length === 0) throw new Error("metrics must include at least one name");
     return capMultiSeries(parsed);

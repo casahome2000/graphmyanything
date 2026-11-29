@@ -20,8 +20,8 @@ describe("GMA_TOOL_CATALOG", () => {
     expect(props.labels?.enum).toEqual(["none", "last", "extremes", "all"]);
   });
 
-  it("tools/list payload stays at or under 660 tokens (chars÷4)", () => {
-    expect(gmaToolsListTokenEstimate()).toBeLessThanOrEqual(660);
+  it("tools/list catalog stays at or under 720 tokens (chars÷4)", () => {
+    expect(gmaToolsListTokenEstimate()).toBeLessThanOrEqual(720);
     expect(gmaToolsListJson().length).toBeGreaterThan(100);
   });
 

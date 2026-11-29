@@ -23,6 +23,7 @@ import {
   buildInsightSeriesInputs,
   chartTitleFromSeries,
   loadSeriesPoints,
+  type ChartAlignMode,
 } from "../lib/chart-series.js";
 import {
   resolveSeriesFromToolArgs,
@@ -36,6 +37,9 @@ import {
   type RawTrackArgs,
 } from "../lib/track-points-input.js";
 import type { ChartRenderPolicy } from "../lib/chart-plan-gate.js";
+import { chartTitleText } from "../vendor/core/chart-text.js";
+import type { MultiChartRenderOptions } from "../lib/svg-chart-multi.js";
+import { ChartWriteError } from "../lib/svg-chart.js";
 
 export type InsightToolArgs = {
   metric?: string;
@@ -48,12 +52,22 @@ export type ChartToolArgs = {
   metric?: string;
   metrics?: string[];
   series?: SeriesInput[];
+  metric_labels?: Record<string, string>;
   range?: string;
   type?: ChartType;
   theme?: ChartTheme;
   labels?: ChartLabelsMode;
+  align?: ChartAlignMode;
+  x?: "day_of_year";
+  title?: string;
+  y_label?: string;
   share?: boolean;
 };
+
+function resolveChartAlign(args: ChartToolArgs): ChartAlignMode {
+  if (args.align === "season" || args.x === "day_of_year") return "season";
+  return "calendar";
+}
 
 function normalizeTags(tags?: Record<string, string>): Record<string, string> {
   return tags ?? {};
@@ -173,23 +187,39 @@ export function handleQuery(
 }
 
 function renderChartSvg(
-  title: string,
+  titleText: string,
   series: ChartSeriesRenderInput[],
-  args: Pick<ChartToolArgs, "type" | "theme" | "labels">,
+  args: ChartToolArgs,
 ): string {
   const type = args.type ?? "line";
   const theme = args.theme ?? "dark";
   const labels = args.labels ?? "last";
-  if (series.length > 1) {
-    return renderSvgMultiSeriesChart(title, series, type, theme, labels);
+  const options: MultiChartRenderOptions = {
+    xAxis: resolveChartAlign(args) === "season" ? "season" : "calendar",
+    yLabel: args.y_label,
+  };
+  if (series.length > 1 || resolveChartAlign(args) === "season") {
+    return renderSvgMultiSeriesChart(
+      titleText,
+      series,
+      type,
+      theme,
+      labels,
+      options,
+    );
   }
   const first = series[0];
   return renderSvgChart(
-    first?.label ?? title,
+    titleText,
     first?.points ?? [],
     type,
     theme,
     labels,
+    {
+      rawTitle: true,
+      yLabel: args.y_label,
+      xAxis: options.xAxis,
+    },
   );
 }
 
@@ -240,10 +270,28 @@ export function handleChart(
       );
     }
   }
-  const title = chartTitleFromSeries(series);
-  const aligned = buildAlignedChartSeries(series, byMetric, args.range, theme);
-  const svg = renderChartSvg(title, aligned, args);
-  const filePath = writeChartFile(safeChartFileStem(series), svg);
+  const fallbackTitle = chartTitleFromSeries(series);
+  const titleText = chartTitleText(args.title, fallbackTitle);
+  const aligned = buildAlignedChartSeries(
+    series,
+    byMetric,
+    args.range,
+    theme,
+    resolveChartAlign(args),
+  );
+  const svg = renderChartSvg(titleText, aligned, args);
+  let filePath: string;
+  try {
+    filePath = writeChartFile(safeChartFileStem(series), svg);
+  } catch (err) {
+    const msg =
+      err instanceof ChartWriteError
+        ? err.message
+        : err instanceof Error
+          ? err.message
+          : "Chart file write failed";
+    throw new Error(msg);
+  }
   return withTokensEstimate({
     path: filePath,
     url: null as null,

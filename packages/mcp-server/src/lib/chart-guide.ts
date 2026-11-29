@@ -22,7 +22,7 @@ Use **one** of:
 - \`metrics\` — array of 2–5 metric names.
 - \`series\` — array of \`{ name, label?, color? }\` (2–5 entries).
 
-Multi charts share one time axis (aligned buckets), include a color legend, and use an accessible default palette. Multi **insight** adds \`per_series\`, \`comparison\`, \`correlation\` (Pearson on aligned buckets, when at least 3 overlapping points), \`divergences\`, and \`multi_metric: true\`.
+Multi charts share one time axis (aligned buckets), include a color legend, and use an accessible default palette. Set \`align: "season"\` (or \`x: "day_of_year"\`) to overlay multiple years on a shared month/day axis. Optional \`title\`, \`y_label\`, and per-series \`label\` / \`metric_labels\` customize the chart text.
 
 ## Output
 - **Local mode:** SVG on disk; response includes \`path\`. \`url\` is null.
@@ -31,7 +31,7 @@ Multi charts share one time axis (aligned buckets), include a color legend, and 
 
 /** tools/list blurb — details via guide topic chart or chart-guide resource. */
 export const CHART_TOOL_DESCRIPTION =
-  "Render SVG. Multi-metric (2–5) needs Pro; on Free only the first series renders. Use guide topic chart for options.";
+  "SVG; align:season overlays years on M/D axis. Multi (2–5) needs Pro. guide topic chart.";
 
 export const CHART_TYPE_DESCRIBE = "line|bar|area";
 

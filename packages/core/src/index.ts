@@ -9,3 +9,6 @@ export * from "./time-buckets.js";
 export * from "./multi-series-insight.js";
 export * from "./chart-series-colors.js";
 export * from "./svg-chart-multi.js";
+export * from "./season-align.js";
+export * from "./chart-render-spec.js";
+export * from "./chart-text.js";

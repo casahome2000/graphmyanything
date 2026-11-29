@@ -78,10 +78,15 @@ export const chartToolArgsSchema = z
     metric: z.string().optional(),
     metrics: z.array(z.string()).min(2).max(5).optional(),
     series: z.array(seriesItemSchema).min(2).max(5).optional(),
+    metric_labels: z.record(z.string()).optional(),
     range: z.string().optional(),
     type: z.enum(["line", "bar", "area"]).optional(),
     theme: z.enum(["dark", "light"]).optional(),
     labels: z.enum(["none", "last", "extremes", "all"]).optional(),
+    align: z.enum(["calendar", "season"]).optional(),
+    x: z.literal("day_of_year").optional(),
+    title: z.string().optional(),
+    y_label: z.string().optional(),
     share: z.boolean().optional(),
     include_embed: z.boolean().optional(),
   })
@@ -192,10 +197,15 @@ export const chartToolInputSchema = {
     .max(5)
     .optional()
     .describe(MULTI_SERIES_DESCRIBE),
+  metric_labels: z.record(z.string()).optional(),
   range: z.string().optional().describe(RANGE_DESCRIBE),
   type: z.enum(["line", "bar", "area"]).optional(),
   theme: z.enum(["dark", "light"]).optional(),
   labels: z.enum(["none", "last", "extremes", "all"]).optional(),
+  align: z.enum(["calendar", "season"]).optional(),
+  x: z.literal("day_of_year").optional(),
+  title: z.string().optional(),
+  y_label: z.string().optional(),
   share: z.boolean().optional().describe("Hosted share url (default true)."),
   include_embed: z.boolean().optional().describe("Hosted embed urls if true."),
 };
