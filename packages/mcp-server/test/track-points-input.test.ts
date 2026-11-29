@@ -1,0 +1,36 @@
+import { describe, expect, it } from "vitest";
+import {
+  parsePointsCsv,
+  parsePointsJson,
+  resolveTrackPoints,
+} from "../src/lib/track-points-input.js";
+
+describe("track bulk input", () => {
+  it("parses points_csv with ISO ts and tag columns", () => {
+    const rows = parsePointsCsv(
+      "ts,value,region\n2024-01-01T00:00:00Z,10,us\n1700000000,20,eu",
+    );
+    expect(rows).toHaveLength(2);
+    expect(rows[0]!.value).toBe(10);
+    expect(rows[0]!.tags).toEqual({ region: "us" });
+    expect(rows[1]!.ts).toBe(1700000000);
+  });
+
+  it("parses points_json array string", () => {
+    const rows = parsePointsJson(
+      '[{"value":1.5,"ts":100},{"value":2,"tags":{"k":"v"}}]',
+    );
+    expect(rows).toEqual([
+      { value: 1.5, ts: 100, tags: undefined },
+      { value: 2, ts: undefined, tags: { k: "v" } },
+    ]);
+  });
+
+  it("resolveTrackPoints prefers csv over empty points", () => {
+    const out = resolveTrackPoints({
+      metric: "a.b",
+      points_csv: "ts,value\n1,5",
+    });
+    expect(out.points).toEqual([{ ts: 1, value: 5, tags: undefined }]);
+  });
+});

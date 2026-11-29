@@ -5,15 +5,16 @@
     "version": "0.2.13"
   },
   "tools": {
-    "count": 5,
+    "count": 6,
     "names": [
       "track",
       "query",
       "insight",
       "forget",
-      "chart"
+      "chart",
+      "guide"
     ],
-    "listTokens": 586
+    "listTokens": 660
   },
   "benchmark": {
     "tokenizer": "o200k",

@@ -4,6 +4,11 @@ import { callWithCredentialRefresh } from "../hosted/credential-refresh.js";
 import type { GmaMode } from "../config.js";
 import { mergeHostedChartResponse } from "../lib/chart-response.js";
 import { throwChartShareRequiresSignIn } from "../lib/chart-hosted.js";
+import {
+  hostedChartLocalRenderPolicy,
+  passthroughHostedChartPlanFields,
+} from "../lib/chart-plan-gate.js";
+import { resolveTrackPoints, type RawTrackArgs } from "../lib/track-points-input.js";
 import { uploadLocalBacklogToHosted } from "../lib/local-backlog-upload.js";
 import { refreshToolRuntime } from "../lib/runtime-resolve.js";
 import { resolveApiKey } from "../mode.js";
@@ -67,15 +72,23 @@ async function hostedCall<T>(
 
 export async function runTrack(
   rt: ToolRuntime,
-  args: Parameters<typeof handleTrack>[1],
+  args: RawTrackArgs,
 ): Promise<ReturnType<typeof handleTrack>> {
+  const normalized = resolveTrackPoints(args);
   await ensureToolRuntime(rt);
   if (rt.mode === "hosted" && rt.client) {
-    const remote = await hostedCall(rt, (c) => c.track(args));
-    handleTrack(rt.db, args);
+    const remote = await hostedCall(rt, (c) =>
+      c.track({
+        metric: normalized.metric,
+        value: normalized.value,
+        points: normalized.points,
+        tags: normalized.tags,
+      }),
+    );
+    handleTrack(rt.db, normalized);
     return withTokensEstimate(remote);
   }
-  return handleTrack(rt.db, args);
+  return handleTrack(rt.db, normalized);
 }
 
 export async function runForget(
@@ -138,13 +151,17 @@ export async function runChart(
     const remote = (await hostedCall(rt, (c) =>
       c.chart(apiArgs),
     )) as Record<string, unknown>;
-    const local = handleChart(rt.db, args);
+    const policy = hostedChartLocalRenderPolicy(remote);
+    const local = handleChart(rt.db, args, policy);
     const merged = mergeHostedChartResponse(remote, {
       includeEmbed: args.include_embed === true,
       localPath: local.path,
       share: args.share,
     });
-    return withTokensEstimate(merged);
+    return withTokensEstimate({
+      ...merged,
+      ...passthroughHostedChartPlanFields(remote),
+    });
   }
   return handleChart(rt.db, args);
 }

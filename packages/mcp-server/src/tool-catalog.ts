@@ -14,7 +14,8 @@ export const GMA_TOOL_CATALOG: ToolDef[] = [
   {
     name: "track",
     title: "Track",
-    description: "Upsert by metric+ts; written/replaced counts.",
+    description:
+      "Upsert by metric+ts; written/replaced counts. Free reads last 90d by point ts; send all points at once.",
     inputSchema: {
       type: "object",
       properties: {
@@ -32,6 +33,8 @@ export const GMA_TOOL_CATALOG: ToolDef[] = [
             required: ["value"],
           },
         },
+        points_csv: { type: "string" },
+        points_json: { type: "string" },
         tags: { type: "object" },
       },
       required: ["metric"],
@@ -63,9 +66,10 @@ export const GMA_TOOL_CATALOG: ToolDef[] = [
       type: "object",
       properties: {
         metric: { type: "string" },
+        metrics: { type: "array", items: { type: "string" } },
+        series: { type: "array" },
         range: { type: "string", description: RANGE_DESCRIBE },
       },
-      required: ["metric"],
     },
   },
   {
@@ -76,6 +80,8 @@ export const GMA_TOOL_CATALOG: ToolDef[] = [
       type: "object",
       properties: {
         metric: { type: "string" },
+        metrics: { type: "array", items: { type: "string" } },
+        series: { type: "array" },
         range: { type: "string", description: RANGE_DESCRIBE },
         type: { type: "string", enum: ["line", "bar", "area"] },
         theme: { type: "string", enum: ["dark", "light"] },
@@ -83,7 +89,6 @@ export const GMA_TOOL_CATALOG: ToolDef[] = [
         share: { type: "boolean", description: "Hosted share url (default true)." },
         include_embed: { type: "boolean", description: "Hosted embed urls if true." },
       },
-      required: ["metric"],
     },
   },
   {
@@ -107,6 +112,17 @@ export const GMA_TOOL_CATALOG: ToolDef[] = [
         },
       },
       required: ["metric"],
+    },
+  },
+  {
+    name: "guide",
+    title: "Guide",
+    description: "Full usage or chart markdown (topic usage|chart; omit for both).",
+    inputSchema: {
+      type: "object",
+      properties: {
+        topic: { type: "string", enum: ["usage", "chart"] },
+      },
     },
   },
 ];

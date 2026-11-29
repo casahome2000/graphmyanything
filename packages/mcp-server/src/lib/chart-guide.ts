@@ -29,8 +29,9 @@ Multi charts share one time axis (aligned buckets), include a color legend, and 
 - **Hosted mode** (after \`sync\` or API key): \`path\` (local backup) plus \`url\` at \`https://graphmyanything.com/c/<hex-id>\` when \`share\` is not false. Set \`include_embed: true\` to add \`embed_svg\` / \`embed_png\` (and related snippets). Share pages support hover tooltips on markers in a browser.
 `;
 
-/** tools/list blurb — details live in resource chart-guide. */
-export const CHART_TOOL_DESCRIPTION = "Render SVG; read chart-guide.";
+/** tools/list blurb — details via guide topic chart or chart-guide resource. */
+export const CHART_TOOL_DESCRIPTION =
+  "Render SVG. Multi-metric (2–5) needs Pro; on Free only the first series renders. Use guide topic chart for options.";
 
 export const CHART_TYPE_DESCRIBE = "line|bar|area";
 
