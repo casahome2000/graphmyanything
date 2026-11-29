@@ -15,6 +15,7 @@ import {
   insightToolInputSchema,
   queryToolInputSchema,
   trackToolInputSchema,
+  guideToolInputSchema,
 } from "./tool-schemas.js";
 import { readConfig } from "./config.js";
 import { resolveApiKey } from "./mode.js";
@@ -27,7 +28,6 @@ import {
   type ToolRuntime,
 } from "./tools/runtime.js";
 
-import { withAgentGuardrail } from "./lib/agent-guardrail.js";
 import { PACKAGE_VERSION } from "./version.js";
 
 export async function startMcpServer(): Promise<void> {
@@ -97,9 +97,8 @@ export async function startMcpServer(): Promise<void> {
     "track",
     {
       title: "Track",
-      description: withAgentGuardrail(
-        "Upsert by metric+ts; written/replaced counts.",
-      ),
+      description:
+        "Upsert by metric+ts; written/replaced counts. Free reads last 90d by point ts; send all points at once.",
       inputSchema: trackToolInputSchema,
     },
     async (args) => {
@@ -114,7 +113,7 @@ export async function startMcpServer(): Promise<void> {
     "query",
     {
       title: "Query",
-      description: withAgentGuardrail("Summary + optional LTTB series."),
+      description: "Summary + optional LTTB series.",
       inputSchema: queryToolInputSchema,
     },
     async (args) => {
@@ -129,9 +128,7 @@ export async function startMcpServer(): Promise<void> {
     "insight",
     {
       title: "Insight",
-      description: withAgentGuardrail(
-        "Trend, anomalies, naive forecast.",
-      ),
+      description: "Trend, anomalies, naive forecast.",
       inputSchema: insightToolInputSchema,
     },
     async (args) => {
@@ -146,7 +143,7 @@ export async function startMcpServer(): Promise<void> {
     "forget",
     {
       title: "Forget",
-      description: withAgentGuardrail(FORGET_TOOL_DESCRIPTION),
+      description: FORGET_TOOL_DESCRIPTION,
       inputSchema: forgetToolInputSchema,
     },
     async (args) => {
@@ -161,13 +158,37 @@ export async function startMcpServer(): Promise<void> {
     "chart",
     {
       title: "Chart",
-      description: withAgentGuardrail(CHART_TOOL_DESCRIPTION),
+      description: CHART_TOOL_DESCRIPTION,
       inputSchema: chartToolInputSchema,
     },
     async (args) => {
       const result = await runChart(rt, args);
       return {
         content: [{ type: "text", text: JSON.stringify(result) }],
+      };
+    },
+  );
+
+  server.registerTool(
+    "guide",
+    {
+      title: "Guide",
+      description:
+        "Full usage or chart markdown (topic usage|chart; omit for both).",
+      inputSchema: guideToolInputSchema,
+    },
+    async (args) => {
+      const topic = args.topic;
+      let text = "";
+      if (topic === "chart") {
+        text = CHART_GUIDE_RESOURCE;
+      } else if (topic === "usage") {
+        text = USAGE_GUIDE_RESOURCE;
+      } else {
+        text = `${USAGE_GUIDE_RESOURCE}\n\n---\n\n${CHART_GUIDE_RESOURCE}`;
+      }
+      return {
+        content: [{ type: "text", text }],
       };
     },
   );

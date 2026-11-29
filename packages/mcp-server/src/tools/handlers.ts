@@ -31,6 +31,11 @@ import {
 } from "../lib/multi-metric.js";
 import { HOSTED_CHART_URL_NOTE } from "../paths.js";
 import { withTokensEstimate } from "../lib/tokens.js";
+import {
+  resolveTrackPoints,
+  type RawTrackArgs,
+} from "../lib/track-points-input.js";
+import type { ChartRenderPolicy } from "../lib/chart-plan-gate.js";
 
 export type InsightToolArgs = {
   metric?: string;
@@ -56,30 +61,26 @@ function normalizeTags(tags?: Record<string, string>): Record<string, string> {
 
 export function handleTrack(
   db: GmaDatabase,
-  args: {
-    metric: string;
-    value?: number;
-    points?: { value: number; ts?: number; tags?: Record<string, string> }[];
-    tags?: Record<string, string>;
-  },
+  args: RawTrackArgs,
 ): { ok: true; metric: string; written: number; replaced: number } {
+  const resolved = resolveTrackPoints(args);
   const now = Math.floor(Date.now() / 1000);
-  const metric = args.metric.trim();
+  const metric = resolved.metric.trim();
   if (!metric) throw new Error("metric is required");
 
   let toInsert: MetricPoint[] = [];
-  if (args.points && args.points.length > 0) {
-    toInsert = args.points.map((p) => ({
+  if (resolved.points && resolved.points.length > 0) {
+    toInsert = resolved.points.map((p) => ({
       ts: p.ts ?? now,
       value: p.value,
-      tags: { ...normalizeTags(args.tags), ...normalizeTags(p.tags) },
+      tags: { ...normalizeTags(resolved.tags), ...normalizeTags(p.tags) },
     }));
-  } else if (args.value != null) {
+  } else if (resolved.value != null) {
     toInsert = [
       {
         ts: now,
-        value: args.value,
-        tags: normalizeTags(args.tags),
+        value: resolved.value,
+        tags: normalizeTags(resolved.tags),
       },
     ];
   } else {
@@ -216,15 +217,29 @@ export function handleInsight(
 export function handleChart(
   db: GmaDatabase,
   args: ChartToolArgs,
+  renderPolicy?: ChartRenderPolicy,
 ): {
   path: string;
   url: null;
   hosted_url_note: string;
   tokens_estimate: number;
 } {
-  const series = resolveSeriesFromToolArgs(args);
+  let series = resolveSeriesFromToolArgs(args);
+  if (
+    renderPolicy?.maxSeries != null &&
+    series.length > renderPolicy.maxSeries
+  ) {
+    series = series.slice(0, renderPolicy.maxSeries);
+  }
   const theme = args.theme ?? "dark";
   const byMetric = loadSeriesPoints(db, series, args.range);
+  if (renderPolicy?.readFromTs != null) {
+    for (const name of Object.keys(byMetric)) {
+      byMetric[name] = (byMetric[name] ?? []).filter(
+        (p) => p.ts >= renderPolicy.readFromTs!,
+      );
+    }
+  }
   const title = chartTitleFromSeries(series);
   const aligned = buildAlignedChartSeries(series, byMetric, args.range, theme);
   const svg = renderChartSvg(title, aligned, args);

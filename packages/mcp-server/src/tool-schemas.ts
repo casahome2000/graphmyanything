@@ -1,22 +1,33 @@
 import { z } from "zod";
-import { withAgentGuardrail } from "./lib/agent-guardrail.js";
 import { RANGE_DESCRIBE } from "./lib/chart-guide.js";
+import {
+  refineTrackBulkInput,
+  type RawTrackArgs,
+} from "./lib/track-points-input.js";
 
 /** Zod shapes shared by MCP registration and schema validation tests. */
-export const trackToolArgsSchema = z.object({
-  metric: z.string(),
-  value: z.number().optional(),
-  points: z
-    .array(
-      z.object({
-        value: z.number(),
-        ts: z.number().optional(),
-        tags: z.record(z.string()).optional(),
-      }),
-    )
-    .optional(),
-  tags: z.record(z.string()).optional(),
-});
+export const trackToolArgsSchema = z
+  .object({
+    metric: z.string(),
+    value: z.number().optional(),
+    points: z
+      .array(
+        z.object({
+          value: z.number(),
+          ts: z.number().optional(),
+          tags: z.record(z.string()).optional(),
+        }),
+      )
+      .optional(),
+    points_csv: z.string().optional(),
+    points_json: z.string().optional(),
+    tags: z.record(z.string()).optional(),
+  })
+  .superRefine((data, ctx) => {
+    refineTrackBulkInput(data as RawTrackArgs, (message) => {
+      ctx.addIssue({ code: z.ZodIssueCode.custom, message });
+    });
+  });
 
 export const queryToolArgsSchema = z.object({
   metric: z.string(),
@@ -76,9 +87,8 @@ export const chartToolArgsSchema = z
   })
   .superRefine(multiMetricRefine);
 
-export const FORGET_TOOL_DESCRIPTION = withAgentGuardrail(
-  "Delete points (metric required). Whole metric: all:true and confirm:true. See usage-guide.",
-);
+export const FORGET_TOOL_DESCRIPTION =
+  "Delete points (metric required). Whole metric: all:true and confirm:true.";
 
 export const forgetToolArgsSchema = z.object({
   metric: z.string(),
@@ -89,17 +99,25 @@ export const forgetToolArgsSchema = z.object({
   confirm: z.boolean().optional(),
 });
 
+export const guideToolArgsSchema = z.object({
+  topic: z.enum(["usage", "chart"]).optional(),
+});
+
 export const GMA_TOOL_ARG_SCHEMAS: Record<string, z.ZodTypeAny> = {
   track: trackToolArgsSchema,
   query: queryToolArgsSchema,
   insight: insightToolArgsSchema,
   chart: chartToolArgsSchema,
   forget: forgetToolArgsSchema,
+  guide: guideToolArgsSchema,
 };
 
 export const trackToolInputSchema = {
   metric: z.string(),
-  value: z.number().optional(),
+  value: z
+    .number()
+    .optional()
+    .describe("Single live point (not with points[]/csv/json)."),
   points: z
     .array(
       z.object({
@@ -108,8 +126,28 @@ export const trackToolInputSchema = {
         tags: z.record(z.string()).optional(),
       }),
     )
-    .optional(),
+    .optional()
+    .describe("All points in one call; do not batch across track calls."),
+  points_csv: z
+    .string()
+    .optional()
+    .describe(
+      'CSV with header ts,value[,tag cols]; ts ISO-8601 or Unix. One of points[]/csv/json only.',
+    ),
+  points_json: z
+    .string()
+    .optional()
+    .describe(
+      'JSON array string [{value, ts?, tags?}]. One of points[]/csv/json only.',
+    ),
   tags: z.record(z.string()).optional(),
+};
+
+export const guideToolInputSchema = {
+  topic: z
+    .enum(["usage", "chart"])
+    .optional()
+    .describe("usage or chart; omit for both guides."),
 };
 
 export const queryToolInputSchema = {

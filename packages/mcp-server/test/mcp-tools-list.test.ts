@@ -8,9 +8,9 @@ import { mcpSpawnEnv } from "./mcp-spawn-env.js";
 const root = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const serverJs = path.join(root, "dist/index.js");
 
-const BASELINE_TOKENS = 674;
-/** Multi-metric insight/chart args increased tools/list size (~605 over v0.2.11 baseline). */
-const MAX_TOKEN_GROWTH = 650;
+/** On-wire tools/list (chars÷4), local mode — measured 2026-11-29 after agent-efficiency PR. */
+export const ON_WIRE_TOOLS_LIST_TOKENS = 1174;
+const MAX_TOKEN_GROWTH = 150;
 
 function rpc(
   child: ReturnType<typeof spawn>,
@@ -82,7 +82,7 @@ describe("MCP tools/list", () => {
     }
   });
 
-  const cap = BASELINE_TOKENS + MAX_TOKEN_GROWTH;
+  const cap = ON_WIRE_TOOLS_LIST_TOKENS + MAX_TOKEN_GROWTH;
 
   it.each(["local", "hosted"] as const)(
     "on-wire payload in %s mode stays within cap",
@@ -90,6 +90,9 @@ describe("MCP tools/list", () => {
       const actual = await toolsListPayload(mode);
       const tokens = tokensCharsOver4(actual);
       expect(tokens).toBeLessThanOrEqual(cap);
+      if (mode === "local") {
+        expect(tokens).toBe(ON_WIRE_TOOLS_LIST_TOKENS);
+      }
     },
   );
 });

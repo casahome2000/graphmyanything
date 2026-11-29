@@ -13,8 +13,8 @@ describe("GMA_TOOL_CATALOG", () => {
     expect(props.labels?.enum).toEqual(["none", "last", "extremes", "all"]);
   });
 
-  it("tools/list payload stays at or under 650 tokens (chars÷4)", () => {
-    expect(gmaToolsListTokenEstimate()).toBeLessThanOrEqual(650);
+  it("tools/list payload stays at or under 660 tokens (chars÷4)", () => {
+    expect(gmaToolsListTokenEstimate()).toBeLessThanOrEqual(660);
     expect(gmaToolsListJson().length).toBeGreaterThan(100);
   });
 
@@ -28,7 +28,7 @@ describe("GMA_TOOL_CATALOG", () => {
     expect(props.type?.enum).toEqual(["line", "bar", "area"]);
     expect(props.share?.description).toMatch(/share url/i);
     expect(props.include_embed?.description).toMatch(/embed/i);
-    expect(chart?.description).toMatch(/chart-guide/);
+    expect(chart?.description).toMatch(/guide|Multi-metric/);
   });
 });
 
@@ -38,6 +38,7 @@ describe("gmaPerToolTokenEstimates", () => {
     expect(Object.keys(est).sort()).toEqual([
       "chart",
       "forget",
+      "guide",
       "insight",
       "query",
       "track",
