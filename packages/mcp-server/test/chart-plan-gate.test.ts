@@ -79,11 +79,12 @@ describe("handleChart plan parity", () => {
     const dbPath = path.join(base, "metrics.db");
     setEnv("GRAPHMYANYTHING_DB_PATH", dbPath);
     const db = openDatabase(dbPath);
-    insertPoints(db, "m.a", [{ ts: 1_700_000_000, value: 1, tags: {} }]);
-    const withMark = handleChart(db, { metric: "m.a" });
+    insertPoints(db, "m.with-mark", [{ ts: 1_700_000_000, value: 1, tags: {} }]);
+    insertPoints(db, "m.no-mark", [{ ts: 1_700_000_000, value: 1, tags: {} }]);
+    const withMark = handleChart(db, { metric: "m.with-mark" });
     const withoutMark = handleChart(
       db,
-      { metric: "m.a" },
+      { metric: "m.no-mark" },
       { wordmark: false },
     );
     expect(fs.readFileSync(withMark.path, "utf8")).toContain("graphmyanything");
