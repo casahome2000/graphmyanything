@@ -76,6 +76,8 @@ describe("hosted runtime", () => {
     expect(r.embed_svg).toBeUndefined();
     expect(r.embed_png).toBeUndefined();
     expect(typeof r.path).toBe("string");
+    const svg = fs.readFileSync(r.path as string, "utf8");
+    expect(svg).not.toContain(">graphmyanything<");
     db.close();
   });
 

@@ -25,6 +25,8 @@ export type MultiChartXAxis = "calendar" | "season";
 export type MultiChartRenderOptions = {
   xAxis?: MultiChartXAxis;
   yLabel?: string;
+  /** Top-right brand label; default true. */
+  wordmark?: boolean;
 };
 
 const W = 640;
@@ -50,6 +52,7 @@ export function renderSvgMultiSeriesChart(
   options: MultiChartRenderOptions = {},
 ): string {
   const xAxis = options.xAxis ?? "calendar";
+  const showWordmark = options.wordmark ?? true;
   const pad = { t: 36, r: 36, b: 72, l: 60 };
   const innerW = W - pad.l - pad.r;
   const innerH = H - pad.t - pad.b;
@@ -201,7 +204,7 @@ export function renderSvgMultiSeriesChart(
   <rect width="100%" height="100%" fill="${t.bg}" rx="8"/>
   <text x="${pad.l}" y="22" fill="${titleFill}" font-family="system-ui,sans-serif" font-size="15" font-weight="600">${escapeXml(title)}</text>
   ${yLabelSvg}
-  <text x="${W - pad.r}" y="22" text-anchor="end" fill="${t.text}" font-size="11" font-family="system-ui,sans-serif">graphmyanything</text>
+  ${showWordmark ? `<text x="${W - pad.r}" y="22" text-anchor="end" fill="${t.text}" font-size="11" font-family="system-ui,sans-serif">graphmyanything</text>` : ""}
   ${yGrid}
   ${xBaseline}
   ${xTickEls}

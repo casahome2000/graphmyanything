@@ -190,13 +190,16 @@ function renderChartSvg(
   titleText: string,
   series: ChartSeriesRenderInput[],
   args: ChartToolArgs,
+  renderPolicy?: ChartRenderPolicy,
 ): string {
   const type = args.type ?? "line";
   const theme = args.theme ?? "dark";
   const labels = args.labels ?? "last";
+  const wordmark = renderPolicy?.wordmark ?? true;
   const options: MultiChartRenderOptions = {
     xAxis: resolveChartAlign(args) === "season" ? "season" : "calendar",
     yLabel: args.y_label,
+    wordmark,
   };
   if (series.length > 1 || resolveChartAlign(args) === "season") {
     return renderSvgMultiSeriesChart(
@@ -219,6 +222,7 @@ function renderChartSvg(
       rawTitle: true,
       yLabel: args.y_label,
       xAxis: options.xAxis,
+      wordmark,
     },
   );
 }
@@ -279,7 +283,7 @@ export function handleChart(
     theme,
     resolveChartAlign(args),
   );
-  const svg = renderChartSvg(titleText, aligned, args);
+  const svg = renderChartSvg(titleText, aligned, args, renderPolicy);
   let filePath: string;
   try {
     filePath = writeChartFile(safeChartFileStem(series), svg);
