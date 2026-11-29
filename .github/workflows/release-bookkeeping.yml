@@ -25,6 +25,7 @@ env:
 jobs:
   bookkeeping:
     runs-on: ubuntu-latest
+    timeout-minutes: 55
     steps:
       - uses: actions/checkout@v4
         with:
@@ -156,6 +157,32 @@ jobs:
             "$archive"
           tar xzf "$archive" mcp-publisher
           rm -f "$archive" "$archive.sigstore.json"
+
+      - name: Wait for npm package version
+        if: steps.gate.outputs.run == 'true'
+        env:
+          VERSION: ${{ steps.meta.outputs.version }}
+        run: |
+          set -euo pipefail
+          PKG="graphmyanything-mcp"
+          WANT="${VERSION}"
+          INTERVAL=30
+          MAX_WAIT=$((45 * 60))
+          elapsed=0
+          while true; do
+            PUBLISHED=$(npm view "${PKG}@${WANT}" version 2>/dev/null || true)
+            if [ "${PUBLISHED}" = "${WANT}" ]; then
+              echo "npm ${PKG}@${WANT} is available."
+              break
+            fi
+            if [ "${elapsed}" -ge "${MAX_WAIT}" ]; then
+              echo "::error::Timed out after ${MAX_WAIT}s waiting for npm ${PKG}@${WANT}. Publish to npm, then re-run release bookkeeping."
+              exit 1
+            fi
+            echo "npm ${PKG}@${WANT} not visible yet (${elapsed}s / ${MAX_WAIT}s); sleeping ${INTERVAL}s..."
+            sleep "${INTERVAL}"
+            elapsed=$((elapsed + INTERVAL))
+          done
 
       - name: Publish to MCP Registry
         if: steps.gate.outputs.run == 'true'
