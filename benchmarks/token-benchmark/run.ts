@@ -288,6 +288,8 @@ const gmaLeanEmbed = byId("gma_lean_embed");
 const gmaFull = byId("gma_full");
 const bestCase = buildFilePythonBestCase(POINT_COUNT);
 
+const gmaDefsParsed = JSON.parse(gmaToolDefsJson()) as { tools: unknown[] };
+const gmaToolCount = gmaDefsParsed.tools.length;
 const gmaDefTokens = countTokens(gmaToolDefsJson());
 const pyDefTokens = countTokens(PYTHON_HARNESS_TOOLS_JSON);
 const fileColdDefs = toolDefOverhead(fileCold, pyDefTokens);
@@ -398,7 +400,7 @@ const summary = computeSummary(series);
 
 const defTable = `| Bundle | Tools | Schema tokens (tools/list JSON) |
 |--------|-------|----------------------------------|
-| GraphMyAnything MCP | 5 | **${formatNum(gmaDefTokens)}** |
+| GraphMyAnything MCP | ${gmaToolCount} | **${formatNum(gmaDefTokens)}** |
 | Python agent harness (representative) | 6 | **${formatNum(pyDefTokens)}** |
 
 | Flow | Excl. defs | + defs × turns | + defs once (cached) |
