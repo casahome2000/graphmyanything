@@ -3,7 +3,10 @@ import os from "node:os";
 import path from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { insertPoints, openDatabase } from "../src/db.js";
-import { hostedChartLocalRenderPolicy } from "../src/lib/chart-plan-gate.js";
+import {
+  chartWordmarkFromHostedResponse,
+  hostedChartLocalRenderPolicy,
+} from "../src/lib/chart-plan-gate.js";
 import { handleChart } from "../src/tools/handlers.js";
 
 const envRestore: Record<string, string | undefined> = {};
@@ -30,6 +33,19 @@ describe("hostedChartLocalRenderPolicy", () => {
     expect(policy.maxSeries).toBe(1);
   });
 
+  it("sets wordmark false for Pro plan responses", () => {
+    expect(chartWordmarkFromHostedResponse({ plan: "pro" })).toBe(false);
+    expect(
+      chartWordmarkFromHostedResponse({ chart_wordmark: false }),
+    ).toBe(false);
+    expect(chartWordmarkFromHostedResponse({ plan: "free" })).toBe(true);
+    const policy = hostedChartLocalRenderPolicy({
+      plan: "founding",
+      chart_wordmark: false,
+    });
+    expect(policy.wordmark).toBe(false);
+  });
+
   it("applies read_from_ts from outside_read_window", () => {
     const policy = hostedChartLocalRenderPolicy({
       history_note: "Free: 90-day reads.",
@@ -54,6 +70,26 @@ describe("handleChart plan parity", () => {
     );
     const svg = fs.readFileSync(result.path, "utf8");
     expect(svg).not.toMatch(/m\.b/);
+    db.close();
+    fs.rmSync(base, { recursive: true, force: true });
+  });
+
+  it("omits wordmark when policy.wordmark is false", () => {
+    const base = path.join(os.tmpdir(), `gma-wordmark-${Date.now()}`);
+    const dbPath = path.join(base, "metrics.db");
+    setEnv("GRAPHMYANYTHING_DB_PATH", dbPath);
+    const db = openDatabase(dbPath);
+    insertPoints(db, "m.a", [{ ts: 1_700_000_000, value: 1, tags: {} }]);
+    const withMark = handleChart(db, { metric: "m.a" });
+    const withoutMark = handleChart(
+      db,
+      { metric: "m.a" },
+      { wordmark: false },
+    );
+    expect(fs.readFileSync(withMark.path, "utf8")).toContain("graphmyanything");
+    expect(fs.readFileSync(withoutMark.path, "utf8")).not.toContain(
+      ">graphmyanything<",
+    );
     db.close();
     fs.rmSync(base, { recursive: true, force: true });
   });

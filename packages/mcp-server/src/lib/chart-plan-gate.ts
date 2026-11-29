@@ -3,7 +3,36 @@
 export type ChartRenderPolicy = {
   maxSeries?: number;
   readFromTs?: number;
+  /** When false, local backup SVG omits the top-right brand label (Pro). */
+  wordmark?: boolean;
 };
+
+const PRO_PLANS = new Set(["pro", "founding", "founding_member", "paid"]);
+
+export function chartWordmarkFromHostedResponse(
+  remote: Record<string, unknown>,
+): boolean {
+  if (typeof remote.chart_wordmark === "boolean") {
+    return remote.chart_wordmark;
+  }
+  const limits = remote.limits;
+  if (typeof limits === "object" && limits !== null) {
+    const mark = (limits as { chart_wordmark?: unknown }).chart_wordmark;
+    if (typeof mark === "boolean") return mark;
+  }
+  if (typeof remote.plan === "string") {
+    const plan = remote.plan.trim().toLowerCase();
+    if (PRO_PLANS.has(plan)) return false;
+    if (plan === "free") return true;
+  }
+  const gate = remote.plan_gate;
+  if (typeof gate === "object" && gate !== null) {
+    const plan = String((gate as { plan?: unknown }).plan ?? "").toLowerCase();
+    if (PRO_PLANS.has(plan)) return false;
+    if (plan === "free") return true;
+  }
+  return true;
+}
 
 const PASS_THROUGH_KEYS = [
   "multi_compare_note",
@@ -80,6 +109,11 @@ export function hostedChartLocalRenderPolicy(
   if (hasHistory || hasWindow) {
     policy.readFromTs =
       readFromTsFromRemote(remote) ?? freeReadWindowDefaultFrom();
+  }
+
+  const wordmark = chartWordmarkFromHostedResponse(remote);
+  if (wordmark === false) {
+    policy.wordmark = false;
   }
 
   return policy;

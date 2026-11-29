@@ -11,4 +11,6 @@ export type ChartRenderSpec = {
   align?: ChartAlignMode;
   title?: string;
   yLabel?: string;
+  /** Top-right brand text; defaults to true when omitted. */
+  wordmark?: boolean;
 };

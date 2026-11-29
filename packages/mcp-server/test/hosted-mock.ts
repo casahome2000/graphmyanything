@@ -150,6 +150,8 @@ export function createMockHostedApi(
         const metric = url.searchParams.get("metric") ?? "m";
         const share = url.searchParams.get("share") !== "false";
         return send(200, {
+          plan: "pro",
+          chart_wordmark: false,
           url: share ? `https://graphmyanything.com/c/ch_mock` : null,
           embed_svg: `<svg data-metric="${metric}"></svg>`,
           embed_png: "iVBORw0KGgo=",

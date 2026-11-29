@@ -462,6 +462,8 @@ export type SingleChartRenderOptions = {
   rawTitle?: boolean;
   yLabel?: string;
   xAxis?: "calendar" | "season";
+  /** Top-right brand label; default true. */
+  wordmark?: boolean;
 };
 
 export function renderSvgChart(
@@ -472,6 +474,7 @@ export function renderSvgChart(
   labelsMode: ChartLabelsMode = "last",
   options: SingleChartRenderOptions = {},
 ): string {
+  const showWordmark = options.wordmark ?? true;
   const W = 640;
   const H = 320;
   const pad = { t: 36, r: 36, b: 56, l: 60 };
@@ -593,7 +596,7 @@ export function renderSvgChart(
   <rect width="100%" height="100%" fill="${t.bg}" rx="8"/>
   <text x="${pad.l}" y="22" fill="${titleFill}" font-family="system-ui,sans-serif" font-size="15" font-weight="600">${options.rawTitle ? escapeXml(metric) : escapeXml(formatMetricLabel(metric))}</text>
   ${yLabelSvg}
-  <text x="${W - pad.r}" y="22" text-anchor="end" fill="${t.text}" font-size="11" font-family="system-ui,sans-serif">graphmyanything</text>
+  ${showWordmark ? `<text x="${W - pad.r}" y="22" text-anchor="end" fill="${t.text}" font-size="11" font-family="system-ui,sans-serif">graphmyanything</text>` : ""}
   ${yGrid}
   ${xBaseline}
   ${xTickEls}

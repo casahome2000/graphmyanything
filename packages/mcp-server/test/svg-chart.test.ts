@@ -15,6 +15,7 @@ import {
   valueLabelIndicesForMode,
   xAxisTimeGranularity,
 } from "../src/lib/svg-chart.js";
+import { renderSvgMultiSeriesChart } from "../src/lib/svg-chart-multi.js";
 
 function planoPopulation29(): DataPoint[] {
   return Array.from({ length: 29 }, (_, i) => ({
@@ -284,6 +285,40 @@ describe("renderSvgChart markup", () => {
     );
     expect(svg).toMatch(/<title>1996 —/);
     expect(svg).not.toMatch(/UTC —/);
+  });
+});
+
+describe("chart wordmark option", () => {
+  const pts = githubStars4();
+
+  it("renderSvgChart shows brand text by default", () => {
+    const svg = renderSvgChart("demo", pts, "line", "dark");
+    expect(svg).toContain(">graphmyanything<");
+  });
+
+  it("renderSvgChart hides brand when wordmark is false", () => {
+    const svg = renderSvgChart("demo", pts, "line", "dark", "last", {
+      wordmark: false,
+    });
+    expect(svg).not.toContain(">graphmyanything<");
+  });
+
+  it("renderSvgMultiSeriesChart respects wordmark", () => {
+    const series = [
+      { label: "a", color: "#f00", points: pts },
+      { label: "b", color: "#0f0", points: pts },
+    ];
+    expect(
+      renderSvgMultiSeriesChart("t", series, "line", "dark", "none", {
+        wordmark: true,
+      }),
+    ).toContain(">graphmyanything<");
+    expect(
+      renderSvgMultiSeriesChart("t", series, "line", "dark", "none", {
+        wordmark: false,
+        xAxis: "season",
+      }),
+    ).not.toContain(">graphmyanything<");
   });
 });
 
