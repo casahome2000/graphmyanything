@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.2.14 — 2026-11-29
+
+### Added
+- **`guide` tool:** optional `usage` \| `chart` topic returns full markdown guides (MCP resources unchanged).
+- **`track` bulk input:** `points_csv` (header `ts,value[,tag columns]`) and `points_json` (JSON array string); exactly one of `points[]` / csv / json with clear validation.
+
+### Changed
+- **Initialize instructions:** compact inline guide (~150 token cap); no `resources/read` pointer; anti-hand-driving guardrail stated once (removed from per-tool descriptions).
+- **`chart`:** plan notes on tool description; hosted `plan_gate` / `outside_read_window` / compare and history notes passed through; local `path` SVG matches hosted gating (read window, first series on Free).
+- **Token benchmarks:** catalog **660** (`o200k`) and on-wire `tools/list` **1174** (6 tools).
+
 ## 0.2.13 — 2026-11-28
 
 ### Changed
