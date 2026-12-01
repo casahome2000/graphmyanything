@@ -7,6 +7,14 @@ import {
   scaledTitleBottomY,
   scaledTitleFont,
 } from "./chart-layout.js";
+import { colorFillTint, sanitizeHexColor } from "./chart-colors.js";
+import {
+  chartTypeSkipsValueLabels,
+  chartTypeUsesCartesianPointMarkers,
+  MARKER_HIT_R,
+  MARKER_R,
+} from "./chart-markers.js";
+import { cumulativePoints } from "./chart-stats.js";
 import {
   renderBulletSvg,
   renderCartesianSeries,
@@ -43,9 +51,9 @@ export type MultiChartRenderOptions = {
   wordmark?: boolean;
   width?: number;
   height?: number;
+  colors?: string[];
 };
-const MARKER_R = 3.5;
-const MARKER_HIT_R = 14;
+
 const LABEL_FONT_SIZE = 9;
 
 export type ChartSeriesRenderInput = {
@@ -79,7 +87,11 @@ export function renderSvgMultiSeriesChart(
   const titleFont = scaledTitleFont(H);
   const axisFont = scaledAxisFont(H);
 
-  const nonEmpty = series.filter((s) => s.points.length > 0);
+  let nonEmpty = series.filter((s) => s.points.length > 0);
+  nonEmpty = nonEmpty.map((s, i) => ({
+    ...s,
+    color: sanitizeHexColor(options.colors?.[i]) ?? s.color,
+  }));
   if (nonEmpty.length === 0) {
     return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">
   <rect width="100%" height="100%" fill="${t.bg}"/>
@@ -148,6 +160,7 @@ export function renderSvgMultiSeriesChart(
     innerH,
     xMin,
     xMax,
+    spanSec,
   };
 
   let seriesSvg = "";
@@ -166,7 +179,11 @@ export function renderSvgMultiSeriesChart(
   } else if (nonEmpty.length > 1) {
     seriesSvg = renderMultiSeriesPlot(
       plotType,
-      nonEmpty.map((s) => ({ color: s.color, points: s.points })),
+      nonEmpty.map((s) => ({
+        color: s.color,
+        points: s.points,
+        label: s.label,
+      })),
       plotScales,
     );
   }
@@ -196,35 +213,39 @@ export function renderSvgMultiSeriesChart(
       seriesSvg += `<polyline fill="none" stroke="${stroke}" stroke-width="2" stroke-linejoin="round" points="${coords.join(" ")}"/>`;
     }
 
-    const markerIdx = markerPointIndices(points.length);
-    allMarkers.push(
-      ...markerIdx.map((i) => {
-        const p = points[i]!;
-        const cx = scaleX(p.ts).toFixed(2);
-        const cy = scaleY(p.value).toFixed(2);
-        const tip =
-          xAxis === "season"
-            ? `${s.label}: ${formatSeasonAxisTick(p.ts)} · ${formatNumber(p.value)}`
-            : `${s.label}: ${formatMarkerTooltip(p.ts, p.value, spanSec)}`;
-        const tipXml = escapeXml(tip);
-        return `<g class="gma-marker" role="graphics-symbol" aria-label="${escapeXml(tip)}">
+    if (chartTypeUsesCartesianPointMarkers(plotType)) {
+      const markerPoints =
+        plotType === "cumulative" ? cumulativePoints(points) : points;
+      const markerIdx = markerPointIndices(markerPoints.length);
+      allMarkers.push(
+        ...markerIdx.map((i) => {
+          const p = markerPoints[i]!;
+          const cx = scaleX(p.ts).toFixed(2);
+          const cy = scaleY(p.value).toFixed(2);
+          const tip =
+            xAxis === "season"
+              ? `${s.label}: ${formatSeasonAxisTick(p.ts)} · ${formatNumber(p.value)}`
+              : `${s.label}: ${formatMarkerTooltip(p.ts, p.value, spanSec)}`;
+          const tipXml = escapeXml(tip);
+          return `<g class="gma-marker" role="graphics-symbol" aria-label="${escapeXml(tip)}">
   <circle class="gma-marker-hit" cx="${cx}" cy="${cy}" r="${MARKER_HIT_R}" fill="transparent" stroke="none"><title>${tipXml}</title></circle>
   <circle cx="${cx}" cy="${cy}" r="${MARKER_R}" fill="${stroke}" stroke="${t.bg}" stroke-width="1.5" pointer-events="none"><title>${tipXml}</title></circle>
 </g>`;
-      }),
-    );
-
-    if (nonEmpty.length === 1) {
-      allValueLabels.push(
-        ...layoutValueLabels(
-          points,
-          labelsMode,
-          scaleX,
-          scaleY,
-          markerIdx,
-          plot,
-        ),
+        }),
       );
+
+      if (nonEmpty.length === 1 && !chartTypeSkipsValueLabels(plotType)) {
+        allValueLabels.push(
+          ...layoutValueLabels(
+            points,
+            labelsMode,
+            scaleX,
+            scaleY,
+            markerIdx,
+            plot,
+          ),
+        );
+      }
     }
   }
 

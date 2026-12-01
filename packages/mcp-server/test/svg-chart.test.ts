@@ -20,6 +20,7 @@ import {
   CHART_TYPES,
   isChartType,
 } from "../src/lib/chart-types.js";
+import { sanitizeHexColor } from "../src/lib/chart-colors.js";
 
 function planoPopulation29(): DataPoint[] {
   return Array.from({ length: 29 }, (_, i) => ({
@@ -263,8 +264,8 @@ describe("renderSvgChart markup", () => {
     );
     expect(svg).toContain("<title>");
     expect(svg).toMatch(/1995/);
-    expect(svg).toContain("<circle");
-    expect(svg.match(/<circle/g)?.length).toBe(29);
+    expect(svg).toMatch(/gma-marker-hit/);
+    expect(svg.match(/gma-marker-hit/g)?.length).toBe(29);
   });
 
   it("labels each github stars point date on the x-axis when n ≤ 12", () => {
@@ -459,6 +460,112 @@ describe("multi chart types", () => {
       if (type === "scatter") expect(svg).toMatch(/<circle/);
       else expect(svg).toMatch(/<rect[^>]+opacity="0\.85"/);
     }
+  });
+});
+
+const GEOMETRY_MARKER_TYPES = [
+  "horizontal_bar",
+  "histogram",
+  "boxplot",
+  "calendar_heatmap",
+  "waterfall",
+  "bar",
+  "lollipop",
+] as const;
+
+describe("chart hover markers", () => {
+  const pts = series200().slice(0, 40);
+
+  for (const type of GEOMETRY_MARKER_TYPES) {
+    it(`${type} uses geometry gma-marker without stray cartesian hits`, () => {
+      const svg = renderSvgChart("demo", pts, type, "dark", "none", {
+        rawTitle: true,
+      });
+      expect(svg).toMatch(/class="gma-marker"/);
+      expect(svg).not.toMatch(/gma-marker-hit/);
+    });
+  }
+
+  for (const type of [
+    "kpi",
+    "gauge",
+    "bullet",
+  ] as const) {
+    it(`${type} has no cartesian marker hits`, () => {
+      const svg = renderSvgChart("demo", pts, type, "dark", "none", {
+        rawTitle: true,
+      });
+      expect(svg).not.toMatch(/gma-marker-hit/);
+    });
+  }
+
+  it("line uses cartesian gma-marker-hit overlays", () => {
+    const svg = renderSvgChart("demo", pts, "line", "dark", "none", {
+      rawTitle: true,
+    });
+    expect(svg).toMatch(/gma-marker-hit/);
+  });
+
+  it("cumulative markers use running-sum y positions", () => {
+    const small = [
+      { ts: 1_700_000_000, value: 10 },
+      { ts: 1_700_086_400, value: 20 },
+      { ts: 1_700_172_800, value: 5 },
+    ];
+    const svg = renderSvgChart("demo", small, "cumulative", "dark", "none", {
+      rawTitle: true,
+    });
+    expect(svg).toMatch(/gma-marker-hit/);
+    expect(svg).toContain("— 30");
+    expect(svg).not.toContain("— 20 ·");
+  });
+});
+
+describe("sanitizeHexColor and custom series colors", () => {
+  it("accepts 3- and 6-digit hex", () => {
+    expect(sanitizeHexColor("#10b981")).toBe("#10b981");
+    expect(sanitizeHexColor("f00")).toBe("#ff0000");
+  });
+
+  it("rejects injection and invalid strings", () => {
+    expect(sanitizeHexColor("red")).toBeUndefined();
+    expect(sanitizeHexColor("#fff0000")).toBeUndefined();
+    expect(sanitizeHexColor('"><script>')).toBeUndefined();
+  });
+
+  it("single-series color appears in SVG", () => {
+    const svg = renderSvgChart(
+      "demo",
+      series200().slice(0, 10),
+      "bar",
+      "dark",
+      "none",
+      { rawTitle: true, color: "10b981" },
+    );
+    expect(svg).toContain("#10b981");
+  });
+
+  it("multi-series colors override palette", () => {
+    const two = [
+      { label: "a", color: "#000", points: series200().slice(0, 20) },
+      {
+        label: "b",
+        color: "#000",
+        points: series200()
+          .slice(0, 20)
+          .map((p) => ({ ts: p.ts, value: p.value * 0.5 })),
+      },
+    ];
+    const svg = renderSvgMultiSeriesChart(
+      "m",
+      two,
+      "grouped_bar",
+      "dark",
+      "none",
+      { colors: ["#112233", "#445566"] },
+    );
+    expect(svg).toContain("#112233");
+    expect(svg).toContain("#445566");
   });
 });
 

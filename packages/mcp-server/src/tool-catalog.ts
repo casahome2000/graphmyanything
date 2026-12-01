@@ -119,6 +119,8 @@ export const GMA_TOOL_CATALOG: ToolDef[] = [
         y_label: { type: "string" },
         width: { type: "number", minimum: 160, maximum: 2400 },
         height: { type: "number", minimum: 80, maximum: 1600 },
+        color: { type: "string" },
+        colors: { type: "array", items: { type: "string" } },
         metric_labels: { type: "object", additionalProperties: { type: "string" } },
         share: { type: "boolean", description: "Hosted share url (default true)." },
         include_embed: { type: "boolean", description: "Hosted embed urls if true." },

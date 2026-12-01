@@ -93,6 +93,8 @@ export const chartToolArgsSchema = z
     y_label: z.string().optional(),
     width: z.number().int().min(160).max(2400).optional(),
     height: z.number().int().min(80).max(1600).optional(),
+    color: z.string().optional(),
+    colors: z.array(z.string()).min(1).max(5).optional(),
     share: z.boolean().optional(),
     include_embed: z.boolean().optional(),
   })
@@ -216,6 +218,8 @@ export const chartToolInputSchema = {
   y_label: z.string().optional(),
   width: z.number().int().min(160).max(2400).optional(),
   height: z.number().int().min(80).max(1600).optional(),
+  color: z.string().optional(),
+  colors: z.array(z.string()).min(1).max(5).optional(),
   share: z.boolean().optional().describe("Hosted share url (default true)."),
   include_embed: z.boolean().optional().describe("Hosted embed urls if true."),
 };

@@ -8,9 +8,19 @@ import {
   fiveNumberSummary,
   histogramBins,
 } from "./chart-stats.js";
+import {
+  MARKER_HIT_R,
+  wrapGmaMarker,
+} from "./chart-markers.js";
 import type { ChartType } from "./chart-types.js";
 import type { DataPoint } from "./lttb.js";
-import { CHART_THEMES, escapeXml, formatNumber, type ChartTheme } from "./svg-chart.js";
+import {
+  CHART_THEMES,
+  escapeXml,
+  formatMarkerTooltip,
+  formatNumber,
+  type ChartTheme,
+} from "./svg-chart.js";
 
 export type PlotScales = {
   scaleX: (ts: number) => number;
@@ -20,9 +30,14 @@ export type PlotScales = {
   innerH: number;
   xMin: number;
   xMax: number;
+  spanSec: number;
 };
 
-export type SeriesColor = { color: string; points: DataPoint[] };
+export type SeriesColor = {
+  color: string;
+  points: DataPoint[];
+  label?: string;
+};
 
 const MAX_HBAR_ROWS = 30;
 const MAX_LOLLIPOP = 60;
@@ -66,7 +81,9 @@ export function renderCartesianSeries(
           const x = scaleX(p.ts) - barW / 2;
           const y = scaleY(p.value);
           const h = baseY - y;
-          return `<rect x="${x.toFixed(2)}" y="${y.toFixed(2)}" width="${barW.toFixed(2)}" height="${h.toFixed(2)}" fill="${stroke}" opacity="0.85"/>`;
+          const tip = formatMarkerTooltip(p.ts, p.value, scales.spanSec);
+          const shape = `<rect x="${x.toFixed(2)}" y="${y.toFixed(2)}" width="${barW.toFixed(2)}" height="${h.toFixed(2)}" fill="${stroke}" opacity="0.85"/>`;
+          return wrapGmaMarker(tip, shape);
         })
         .join("\n  ");
     }
@@ -93,10 +110,14 @@ export function renderCartesianSeries(
     }
     case "scatter": {
       return sorted
-        .map(
-          (p) =>
-            `<circle cx="${scaleX(p.ts).toFixed(2)}" cy="${scaleY(p.value).toFixed(2)}" r="3.5" fill="${stroke}" opacity="0.9"/>`,
-        )
+        .map((p) => {
+          const cx = scaleX(p.ts).toFixed(2);
+          const cy = scaleY(p.value).toFixed(2);
+          const tip = formatMarkerTooltip(p.ts, p.value, scales.spanSec);
+          const shape = `<circle class="gma-marker-hit" cx="${cx}" cy="${cy}" r="${MARKER_HIT_R}" fill="transparent" stroke="none"/>
+  <circle cx="${cx}" cy="${cy}" r="3.5" fill="${stroke}" opacity="0.9" pointer-events="none"/>`;
+          return wrapGmaMarker(tip, shape);
+        })
         .join("\n  ");
     }
     case "cumulative": {
@@ -113,8 +134,10 @@ export function renderCartesianSeries(
         .map((p) => {
           const x = scaleX(p.ts);
           const y = scaleY(p.value);
-          return `<line x1="${x.toFixed(2)}" y1="${baseY.toFixed(2)}" x2="${x.toFixed(2)}" y2="${y.toFixed(2)}" stroke="${stroke}" stroke-width="1.5" opacity="0.7"/>
+          const tip = formatMarkerTooltip(p.ts, p.value, scales.spanSec);
+          const shape = `<line x1="${x.toFixed(2)}" y1="${baseY.toFixed(2)}" x2="${x.toFixed(2)}" y2="${y.toFixed(2)}" stroke="${stroke}" stroke-width="1.5" opacity="0.7"/>
   <circle cx="${x.toFixed(2)}" cy="${y.toFixed(2)}" r="4" fill="${stroke}"/>`;
+          return wrapGmaMarker(tip, shape);
         })
         .join("\n  ");
     }
@@ -130,8 +153,10 @@ export function renderCartesianSeries(
         .map((p, i) => {
           const y = scales.baseY - scales.innerH + i * rowH + 2;
           const w = Math.max(2, scaleVal(p.value) - x0);
-          return `<rect x="${x0.toFixed(2)}" y="${y.toFixed(2)}" width="${w.toFixed(2)}" height="${(rowH - 3).toFixed(2)}" fill="${stroke}" opacity="0.85"/>
-  <text x="${(x0 + w + 4).toFixed(2)}" y="${(y + rowH / 2).toFixed(2)}" fill="${stroke}" font-size="9" font-family="ui-monospace,monospace" dominant-baseline="middle">${formatNumber(p.value)}</text>`;
+          const tip = formatMarkerTooltip(p.ts, p.value, scales.spanSec);
+          const bar = `<rect x="${x0.toFixed(2)}" y="${y.toFixed(2)}" width="${w.toFixed(2)}" height="${(rowH - 3).toFixed(2)}" fill="${stroke}" opacity="0.85"/>`;
+          const label = `<text x="${(x0 + w + 4).toFixed(2)}" y="${(y + rowH / 2).toFixed(2)}" fill="${stroke}" font-size="9" font-family="ui-monospace,monospace" dominant-baseline="middle" pointer-events="none">${formatNumber(p.value)}</text>`;
+          return `${wrapGmaMarker(tip, bar)}\n  ${label}`;
         })
         .join("\n  ");
     }
@@ -150,7 +175,9 @@ export function renderCartesianSeries(
         const x = scaleX(p.ts) - barW / 2;
         const y = Math.min(yTop, yBot);
         const fill = delta >= 0 ? "#22c55e" : "#f87171";
-        svg += `<rect x="${x.toFixed(2)}" y="${y.toFixed(2)}" width="${barW.toFixed(2)}" height="${h.toFixed(2)}" fill="${fill}" opacity="0.85"/>\n  `;
+        const tip = `${formatMarkerTooltip(p.ts, delta, scales.spanSec)} (Δ)`;
+        const shape = `<rect x="${x.toFixed(2)}" y="${y.toFixed(2)}" width="${barW.toFixed(2)}" height="${h.toFixed(2)}" fill="${fill}" opacity="0.85"/>`;
+        svg += `${wrapGmaMarker(tip, shape)}\n  `;
         running += delta;
       }
       return svg;
@@ -198,7 +225,12 @@ export function renderMultiSeriesPlot(
           const yBot = scales.scaleY(stackVal);
           const h = Math.max(1, yBot - yTop);
           const barW = Math.max(1, groupW * 0.85);
-          svg += `<rect x="${(xCenter - barW / 2).toFixed(2)}" y="${yTop.toFixed(2)}" width="${barW.toFixed(2)}" height="${h.toFixed(2)}" fill="${stroke}" opacity="0.85"/>\n  `;
+          const ts = grid.tsAtIndex(bucketIdx);
+          const label = series[si]?.label;
+          const tipCore = formatMarkerTooltip(ts, val, scales.spanSec);
+          const tip = label ? `${label}: ${tipCore}` : tipCore;
+          const shape = `<rect x="${(xCenter - barW / 2).toFixed(2)}" y="${yTop.toFixed(2)}" width="${barW.toFixed(2)}" height="${h.toFixed(2)}" fill="${stroke}" opacity="0.85"/>`;
+          svg += `${wrapGmaMarker(tip, shape)}\n  `;
         } else {
           const barW = Math.max(1, (groupW * 0.88) / nSeries - 0.5);
           const seriesPitch = groupW / nSeries;
@@ -209,7 +241,12 @@ export function renderMultiSeriesPlot(
             (seriesPitch - barW) / 2;
           const y = scales.scaleY(val);
           const h = scales.baseY - y;
-          svg += `<rect x="${x.toFixed(2)}" y="${y.toFixed(2)}" width="${barW.toFixed(2)}" height="${h.toFixed(2)}" fill="${stroke}" opacity="0.85"/>\n  `;
+          const ts = grid.tsAtIndex(bucketIdx);
+          const label = series[si]?.label;
+          const tipCore = formatMarkerTooltip(ts, val, scales.spanSec);
+          const tip = label ? `${label}: ${tipCore}` : tipCore;
+          const shape = `<rect x="${x.toFixed(2)}" y="${y.toFixed(2)}" width="${barW.toFixed(2)}" height="${h.toFixed(2)}" fill="${stroke}" opacity="0.85"/>`;
+          svg += `${wrapGmaMarker(tip, shape)}\n  `;
         }
       }
     }
@@ -275,8 +312,10 @@ export function renderHistogramSvg(
       const x = padL + i * (innerW / bins.length) + 1;
       const h = (b.count / maxCount) * innerH;
       const y = baseY - h;
-      return `<rect x="${x.toFixed(2)}" y="${y.toFixed(2)}" width="${Math.max(2, barW).toFixed(2)}" height="${h.toFixed(2)}" fill="${stroke}" opacity="0.85"/>
-  <text x="${(x + barW / 2).toFixed(2)}" y="${(baseY + 14).toFixed(2)}" text-anchor="middle" fill="#888" font-size="8" font-family="ui-monospace,monospace">${formatNumber(b.lo)}</text>`;
+      const tip = `${formatNumber(b.lo)}–${formatNumber(b.hi)} · count ${b.count}`;
+      const bar = `<rect x="${x.toFixed(2)}" y="${y.toFixed(2)}" width="${Math.max(2, barW).toFixed(2)}" height="${h.toFixed(2)}" fill="${stroke}" opacity="0.85"/>`;
+      const axis = `<text x="${(x + barW / 2).toFixed(2)}" y="${(baseY + 14).toFixed(2)}" text-anchor="middle" fill="#888" font-size="8" font-family="ui-monospace,monospace" pointer-events="none">${formatNumber(b.lo)}</text>`;
+      return `${wrapGmaMarker(tip, bar)}\n  ${axis}`;
     })
     .join("\n  ");
 }
@@ -287,6 +326,7 @@ export function renderBoxplotSvg(
   scaleY: (v: number) => number,
   stroke: string,
   baseY: number,
+  spanSec: number,
 ): string {
   const sorted = [...points].sort((a, b) => a.ts - b.ts);
   const chunk = Math.max(1, Math.ceil(sorted.length / Math.min(8, sorted.length)));
@@ -296,17 +336,19 @@ export function renderBoxplotSvg(
     const { min, q1, median, q3, max, outliers } = fiveNumberSummary(
       slice.map((p) => p.value),
     );
-    const x = scaleX(slice[Math.floor(slice.length / 2)]!.ts);
+    const center = slice[Math.floor(slice.length / 2)]!;
+    const x = scaleX(center.ts);
     const w = 14;
     const yMed = scaleY(median);
     const yQ1 = scaleY(q1);
     const yQ3 = scaleY(q3);
-    svg += `<line x1="${x.toFixed(2)}" y1="${scaleY(min).toFixed(2)}" x2="${x.toFixed(2)}" y2="${scaleY(max).toFixed(2)}" stroke="${stroke}" stroke-width="1"/>
+    const date = formatMarkerTooltip(center.ts, median, spanSec).split(" · ")[0];
+    const tip = `${date} · min ${formatNumber(min)} Q1 ${formatNumber(q1)} med ${formatNumber(median)} Q3 ${formatNumber(q3)} max ${formatNumber(max)}`;
+    const shape = `<line x1="${x.toFixed(2)}" y1="${scaleY(min).toFixed(2)}" x2="${x.toFixed(2)}" y2="${scaleY(max).toFixed(2)}" stroke="${stroke}" stroke-width="1"/>
   <rect x="${(x - w / 2).toFixed(2)}" y="${yQ3.toFixed(2)}" width="${w}" height="${Math.max(2, yQ1 - yQ3).toFixed(2)}" fill="${stroke}33" stroke="${stroke}"/>
-  <line x1="${(x - w / 2).toFixed(2)}" y1="${yMed.toFixed(2)}" x2="${(x + w / 2).toFixed(2)}" y2="${yMed.toFixed(2)}" stroke="${stroke}" stroke-width="2"/>\n  `;
-    for (const o of outliers) {
-      svg += `<circle cx="${x.toFixed(2)}" cy="${scaleY(o).toFixed(2)}" r="2" fill="${stroke}"/>\n  `;
-    }
+  <line x1="${(x - w / 2).toFixed(2)}" y1="${yMed.toFixed(2)}" x2="${(x + w / 2).toFixed(2)}" y2="${yMed.toFixed(2)}" stroke="${stroke}" stroke-width="2"/>
+  ${outliers.map((o) => `<circle cx="${x.toFixed(2)}" cy="${scaleY(o).toFixed(2)}" r="2" fill="${stroke}"/>`).join("\n  ")}`;
+    svg += `${wrapGmaMarker(tip, shape)}\n  `;
   }
   return svg;
 }
@@ -317,28 +359,33 @@ export function renderCalendarHeatmap(
   pad: { l: number; t: number },
   innerW: number,
   innerH: number,
+  spanSec: number,
 ): string {
   const t = CHART_THEMES[theme];
   const sorted = [...points].sort((a, b) => a.ts - b.ts);
   if (sorted.length === 0) return "";
-  const byDay = new Map<string, number>();
+  const byDay = new Map<string, { ts: number; value: number }>();
   let maxV = 0;
   for (const p of sorted) {
     const d = new Date(p.ts * 1000);
     const key = `${d.getUTCFullYear()}-${d.getUTCMonth()}-${d.getUTCDate()}`;
-    byDay.set(key, (byDay.get(key) ?? 0) + p.value);
-    maxV = Math.max(maxV, byDay.get(key)!);
+    const prev = byDay.get(key);
+    const value = (prev?.value ?? 0) + p.value;
+    byDay.set(key, { ts: prev?.ts ?? p.ts, value });
+    maxV = Math.max(maxV, value);
   }
-  const entries = [...byDay.entries()].slice(-7 * 24);
+  const entries = [...byDay.values()].slice(-7 * 24);
   const cell = Math.min(innerW / 24, innerH / 7, 18);
   let svg = "";
-  entries.forEach(([, v], i) => {
+  entries.forEach((cellData, i) => {
     const col = i % 24;
     const row = Math.floor(i / 24) % 7;
     const x = pad.l + col * (cell + 2);
     const y = pad.t + row * (cell + 2);
-    const op = 0.15 + (0.85 * v) / (maxV || 1);
-    svg += `<rect x="${x.toFixed(2)}" y="${y.toFixed(2)}" width="${cell}" height="${cell}" rx="2" fill="${t.stroke}" opacity="${op.toFixed(2)}"/>\n  `;
+    const op = 0.15 + (0.85 * cellData.value) / (maxV || 1);
+    const tip = formatMarkerTooltip(cellData.ts, cellData.value, spanSec);
+    const shape = `<rect x="${x.toFixed(2)}" y="${y.toFixed(2)}" width="${cell}" height="${cell}" rx="2" fill="${t.stroke}" opacity="${op.toFixed(2)}"/>`;
+    svg += `${wrapGmaMarker(tip, shape)}\n  `;
   });
   return svg;
 }

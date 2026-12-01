@@ -7,6 +7,14 @@ import {
   scaledTitleBottomY,
   scaledTitleFont,
 } from "./chart-layout.js";
+import { colorFillTint, sanitizeHexColor } from "./chart-colors.js";
+import {
+  chartTypeSkipsValueLabels,
+  chartTypeUsesCartesianPointMarkers,
+  MARKER_HIT_R,
+  MARKER_R,
+} from "./chart-markers.js";
+import { cumulativePoints } from "./chart-stats.js";
 import {
   chartTypeSkipsCartesian,
   chartTypeUsesMinimalAxes,
@@ -65,7 +73,6 @@ const MS_MONTHS = [
 
 const SEC_DAY = 86_400;
 const SEC_YEAR = 365 * SEC_DAY;
-const MARKER_R = 3.5;
 const LABEL_FONT_SIZE = 9;
 export const TITLE_BOTTOM_Y = 30;
 
@@ -488,6 +495,8 @@ export type SingleChartRenderOptions = {
   wordmark?: boolean;
   width?: number;
   height?: number;
+  /** Series stroke/accent (#rgb or rgb). */
+  color?: string;
 };
 
 export function renderSvgChart(
@@ -505,6 +514,9 @@ export function renderSvgChart(
   const innerW = W - pad.l - pad.r;
   const innerH = H - pad.t - pad.b;
   const t = CHART_THEMES[theme];
+  const customStroke = sanitizeHexColor(options.color);
+  const stroke = customStroke ?? t.stroke;
+  const fill = customStroke ? colorFillTint(customStroke, "26") : t.fill;
   const titleFill = theme === "dark" ? "#f4f4f7" : "#1a1a1a";
   const titleBottom = scaledTitleBottomY(H);
   const titleFont = scaledTitleFont(H);
@@ -518,7 +530,10 @@ export function renderSvgChart(
   }
 
   const xs = points.map((p) => p.ts);
-  const ys = points.map((p) => p.value);
+  const ys =
+    type === "cumulative"
+      ? cumulativePoints(points).map((p) => p.value)
+      : points.map((p) => p.value);
   const xMin = Math.min(...xs);
   const xMax = Math.max(...xs);
   const yMin = Math.min(...ys);
@@ -541,6 +556,7 @@ export function renderSvgChart(
     innerH,
     xMin,
     xMax,
+    spanSec,
   };
 
   const plotType =
@@ -552,17 +568,24 @@ export function renderSvgChart(
 
   let series = "";
   if (type === "histogram") {
-    series = renderHistogramSvg(points, t.stroke, pad.l, baseY, innerW, innerH);
+    series = renderHistogramSvg(points, stroke, pad.l, baseY, innerW, innerH);
   } else if (type === "boxplot") {
-    series = renderBoxplotSvg(points, scaleX, scaleY, t.stroke, baseY);
+    series = renderBoxplotSvg(points, scaleX, scaleY, stroke, baseY, spanSec);
   } else if (type === "calendar_heatmap") {
-    series = renderCalendarHeatmap(points, theme, pad, innerW, innerH);
+    series = renderCalendarHeatmap(
+      points,
+      theme,
+      pad,
+      innerW,
+      innerH,
+      spanSec,
+    );
   } else if (type === "kpi") {
     const spark = renderCartesianSeries(
       "sparkline",
       points,
-      t.stroke,
-      t.fill,
+      stroke,
+      fill,
       plotScales,
     );
     series = renderKpiSvg(metric, points, theme, W, H, spark);
@@ -574,8 +597,8 @@ export function renderSvgChart(
     series = renderCartesianSeries(
       plotType,
       points,
-      t.stroke,
-      t.fill,
+      stroke,
+      fill,
       plotScales,
     );
   }
@@ -620,16 +643,27 @@ export function renderSvgChart(
         })
         .join("\n  ");
 
-  const markerIdx = minimal ? [] : markerPointIndices(points.length);
-  const markers = markerIdx
-    .map((i) => {
-      const p = points[i];
-      const cx = scaleX(p.ts).toFixed(2);
-      const cy = scaleY(p.value).toFixed(2);
-      const tip = escapeXml(formatMarkerTooltip(p.ts, p.value, spanSec));
-      return `<circle cx="${cx}" cy="${cy}" r="${MARKER_R}" fill="${t.stroke}" stroke="${t.bg}" stroke-width="1.5"><title>${tip}</title></circle>`;
-    })
-    .join("\n  ");
+  const usePointMarkers =
+    !minimal && chartTypeUsesCartesianPointMarkers(type);
+  const markerSeries = type === "cumulative" ? cumulativePoints(points) : points;
+  const markerIdx = usePointMarkers
+    ? markerPointIndices(markerSeries.length)
+    : [];
+  const markers = usePointMarkers
+    ? markerIdx
+        .map((i) => {
+          const p = markerSeries[i]!;
+          const cx = scaleX(p.ts).toFixed(2);
+          const cy = scaleY(p.value).toFixed(2);
+          const tip = formatMarkerTooltip(p.ts, p.value, spanSec);
+          const tipXml = escapeXml(tip);
+          return `<g class="gma-marker" role="graphics-symbol" aria-label="${escapeXml(tip)}">
+  <circle class="gma-marker-hit" cx="${cx}" cy="${cy}" r="${MARKER_HIT_R}" fill="transparent" stroke="none"><title>${tipXml}</title></circle>
+  <circle cx="${cx}" cy="${cy}" r="${MARKER_R}" fill="${stroke}" stroke="${t.bg}" stroke-width="1.5" pointer-events="none"><title>${tipXml}</title></circle>
+</g>`;
+        })
+        .join("\n  ")
+    : "";
 
   const plot: PlotBounds = {
     left: pad.l,
@@ -637,14 +671,16 @@ export function renderSvgChart(
     top: titleBottom,
     bottom: baseY - 4,
   };
-  const valueLabelLayout = layoutValueLabels(
-    points,
-    labelsMode,
-    scaleX,
-    scaleY,
-    markerIdx,
-    plot,
-  );
+  const valueLabelLayout = chartTypeSkipsValueLabels(type)
+    ? []
+    : layoutValueLabels(
+        points,
+        labelsMode,
+        scaleX,
+        scaleY,
+        markerIdx,
+        plot,
+      );
   const valueLabels = valueLabelLayout
     .map(
       (lbl) =>
