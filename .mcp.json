@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "graphmyanything": {
+      "command": "npx",
+      "args": ["-y", "graphmyanything-mcp@latest"]
+    }
+  }
+}
