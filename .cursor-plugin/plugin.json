@@ -1,6 +1,6 @@
 {
   "name": "graphmyanything",
-  "version": "0.2.15",
+  "version": "0.2.16",
   "description": "Build once, ask forever. Agent metric memory: query, insight, and shareable charts.",
   "author": {
     "name": "GraphMyAnything"

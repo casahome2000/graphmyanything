@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.2.16 — 2026-12-01
+
+### Added
+- **Chart types:** `chart` `type` supports **20** SVG kinds (trend, comparison, distribution, and KPI families) through the shared render engine — same vocabulary locally and on hosted `/api/v1/chart`.
+- **Sizing & color:** optional `width` / `height` (clamped layout) and `color` / `colors` hex overrides for single- and multi-series output.
+- **Hover tooltips:** marker `<title>` text uses human-readable timestamps and values (including cumulative running totals where applicable).
+
+### Changed
+- **Chart guide & registry:** MCP `chart` schema exposes the full type enum plus width/height/color fields; hosted client forwards them on chart requests; chart-guide documents hosted share URL morphing (`/c/<id>/…` with optional type and size segments).
+- **Tests:** chart schema and hosted chart query coverage for new options; SVG suite exercises all 20 types.
+
 ## 0.2.15 — 2026-11-29
 
 ### Added
