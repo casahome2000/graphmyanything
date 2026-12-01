@@ -1,0 +1,11 @@
+{
+  "name": "graphmyanything",
+  "version": "0.2.15",
+  "description": "Build once, ask forever. Agent metric memory: query, insight, and shareable charts.",
+  "mcpServers": {
+    "graphmyanything": {
+      "command": "npx",
+      "args": ["-y", "graphmyanything-mcp@latest"]
+    }
+  }
+}

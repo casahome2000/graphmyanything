@@ -1,0 +1,21 @@
+{
+  "name": "graphmyanything",
+  "version": "0.2.15",
+  "description": "Build once, ask forever. Agent metric memory: query, insight, and shareable charts.",
+  "author": {
+    "name": "GraphMyAnything"
+  },
+  "homepage": "https://graphmyanything.com",
+  "repository": "https://github.com/casahome2000/graphmyanything",
+  "license": "MIT",
+  "keywords": [
+    "mcp",
+    "metrics",
+    "charts",
+    "time-series",
+    "ai-agents",
+    "analytics"
+  ],
+  "logo": "assets/logo.png",
+  "mcpServers": "./.mcp.json"
+}
