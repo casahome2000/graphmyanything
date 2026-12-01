@@ -7,7 +7,7 @@ export const CHART_GUIDE_RESOURCE = `# GraphMyAnything chart tool
 
 ## Choosing a chart
 - **line** (default): trends over time; use for most metrics.
-- **bar**: compare categories or sparse periods; best when n ≤ 120 points.
+- **bar**: compare categories or sparse periods; dense series are bucketed to at most 120 bars (never drawn as a line).
 - **area**: same as line but fills under the curve to emphasize volume/magnitude.
 
 ## Options

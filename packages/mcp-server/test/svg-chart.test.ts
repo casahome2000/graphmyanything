@@ -288,6 +288,58 @@ describe("renderSvgChart markup", () => {
   });
 });
 
+describe("bar chart rendering", () => {
+  function seriesPolylines(svg: string): number {
+    return [
+      ...svg.matchAll(/<polyline fill="none" stroke="[^"]+" stroke-width="2"/g),
+    ].length;
+  }
+
+  function barSeriesRects(svg: string): number {
+    return (svg.match(/<rect[^>]+opacity="0\.85"/g) ?? []).length;
+  }
+
+  const start = Date.UTC(2020, 0, 1) / 1000;
+
+  it("type bar with 10 points uses rects only", () => {
+    const pts = Array.from({ length: 10 }, (_, i) => ({
+      ts: start + i * 86_400,
+      value: 10 + i,
+    }));
+    const svg = renderSvgChart("m.bar", pts, "bar", "dark");
+    expect(barSeriesRects(svg)).toBe(10);
+    expect(seriesPolylines(svg)).toBe(0);
+  });
+
+  it("type bar with 200+ points buckets to ≤120 rects", () => {
+    const svg = renderSvgChart("m.bar", series200(), "bar", "dark");
+    const n = barSeriesRects(svg);
+    expect(n).toBeGreaterThan(0);
+    expect(n).toBeLessThanOrEqual(120);
+    expect(seriesPolylines(svg)).toBe(0);
+  });
+
+  it("multi-series type bar uses grouped rects", () => {
+    const ptsA = series200();
+    const ptsB = series200().map((p, i) => ({
+      ts: p.ts,
+      value: p.value + 5 + (i % 3),
+    }));
+    const svg = renderSvgMultiSeriesChart(
+      "multi",
+      [
+        { label: "a", color: "#7c3aed", points: ptsA },
+        { label: "b", color: "#0ea5e9", points: ptsB },
+      ],
+      "bar",
+      "dark",
+      "none",
+    );
+    expect(barSeriesRects(svg)).toBeGreaterThan(0);
+    expect(seriesPolylines(svg)).toBe(0);
+  });
+});
+
 describe("chart wordmark option", () => {
   const pts = githubStars4();
 
