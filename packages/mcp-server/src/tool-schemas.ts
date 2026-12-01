@@ -1,5 +1,9 @@
 import { z } from "zod";
-import { RANGE_DESCRIBE } from "./lib/chart-guide.js";
+import { CHART_TYPES, RANGE_DESCRIBE } from "./lib/chart-guide.js";
+
+const chartTypeZodEnum = z.enum(
+  CHART_TYPES as unknown as [string, ...string[]],
+);
 import {
   refineTrackBulkInput,
   type RawTrackArgs,
@@ -80,13 +84,15 @@ export const chartToolArgsSchema = z
     series: z.array(seriesItemSchema).min(2).max(5).optional(),
     metric_labels: z.record(z.string()).optional(),
     range: z.string().optional(),
-    type: z.enum(["line", "bar", "area"]).optional(),
+    type: chartTypeZodEnum.optional(),
     theme: z.enum(["dark", "light"]).optional(),
     labels: z.enum(["none", "last", "extremes", "all"]).optional(),
     align: z.enum(["calendar", "season"]).optional(),
     x: z.literal("day_of_year").optional(),
     title: z.string().optional(),
     y_label: z.string().optional(),
+    width: z.number().int().min(160).max(2400).optional(),
+    height: z.number().int().min(80).max(1600).optional(),
     share: z.boolean().optional(),
     include_embed: z.boolean().optional(),
   })
@@ -107,6 +113,8 @@ export const forgetToolArgsSchema = z.object({
 export const guideToolArgsSchema = z.object({
   topic: z.enum(["usage", "chart"]).optional(),
 });
+
+export type ChartToolArgs = z.infer<typeof chartToolArgsSchema>;
 
 export const GMA_TOOL_ARG_SCHEMAS: Record<string, z.ZodTypeAny> = {
   track: trackToolArgsSchema,
@@ -199,13 +207,15 @@ export const chartToolInputSchema = {
     .describe(MULTI_SERIES_DESCRIBE),
   metric_labels: z.record(z.string()).optional(),
   range: z.string().optional().describe(RANGE_DESCRIBE),
-  type: z.enum(["line", "bar", "area"]).optional(),
+  type: chartTypeZodEnum.optional(),
   theme: z.enum(["dark", "light"]).optional(),
   labels: z.enum(["none", "last", "extremes", "all"]).optional(),
   align: z.enum(["calendar", "season"]).optional(),
   x: z.literal("day_of_year").optional(),
   title: z.string().optional(),
   y_label: z.string().optional(),
+  width: z.number().int().min(160).max(2400).optional(),
+  height: z.number().int().min(80).max(1600).optional(),
   share: z.boolean().optional().describe("Hosted share url (default true)."),
   include_embed: z.boolean().optional().describe("Hosted embed urls if true."),
 };

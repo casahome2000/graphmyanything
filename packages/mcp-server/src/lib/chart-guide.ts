@@ -1,39 +1,71 @@
 import { RANGE_DESCRIBE } from "./range.js";
+import {
+  CHART_TYPES,
+  isChartType,
+} from "../vendor/core/chart-types.js";
 
 export { RANGE_DESCRIBE } from "./range.js";
+export { CHART_TYPES, isChartType };
 
 /** Full chart option guide — exposed as MCP resource `chart-guide`. */
 export const CHART_GUIDE_RESOURCE = `# GraphMyAnything chart tool
 
-## Choosing a chart
-- **line** (default): trends over time; use for most metrics.
-- **bar**: compare categories or sparse periods; dense series are bucketed to at most 120 bars (never drawn as a line).
-- **area**: same as line but fills under the curve to emphasize volume/magnitude.
+## Choosing a chart (20 types)
+All types render as pure SVG (default 640×320). Optional \`width\` (160–2400) and \`height\` (80–1600) scale layout and typography. Dense time-series types bucket or downsample so charts stay readable.
+
+### Trend / time-series
+- **line** — default; trends over time.
+- **area** — line with filled area under the curve.
+- **step** — stepped series (horizontal then vertical).
+- **spline** — smooth curve through points.
+- **sparkline** — minimal axes; compact line + end dot (great at small sizes).
+- **scatter** — points only (multi-series uses distinct colors).
+- **cumulative** — running total over time (filled + line).
+
+### Comparison / categorical
+- **bar** — vertical columns (≤120 buckets when dense).
+- **grouped_bar** — side-by-side columns for 2–5 series (falls back to **bar** for one series).
+- **stacked_bar** — stacked columns for 2–5 series (falls back to **bar** for one series).
+- **horizontal_bar** — horizontal bars (≤30 rows when dense; value labels).
+- **lollipop** — stem + dot (≤60 buckets when dense).
+- **waterfall** — period deltas (green up, coral down; ≤40 steps when dense).
+
+### Distribution / statistical
+- **histogram** — value distribution (10–25 bins, Sturges rule).
+- **boxplot** — quartiles + whiskers per time slice.
+- **calendar_heatmap** — daily intensity grid (GitHub-style).
+
+### Progress / KPI
+- **kpi** — hero latest value + delta / % change + background sparkline.
+- **gauge** — semi-circular gauge vs min..max (optional target from 2nd series when multi).
+- **bullet** — actual bar + qualitative bands + target marker (2nd series = target).
+
+### Cumulative / stacked
+- **stacked_area** — stacked bands for 2–5 series (falls back to **area** for one series).
 
 ## Options
-- **theme**: \`dark\` (default) or \`light\` — match the host UI.
-- **labels**: \`last\` (default, clean) — one end value beside the last point; \`none\` — no value labels; \`extremes\` — first/last/min/max when they fit without overlap; \`all\` — every point (small series only).
-- **range**: same as query — \`${RANGE_DESCRIBE}\` (default \`all\`).
-- **share**: default \`true\` in hosted mode; \`false\` skips the public URL (local \`path\` is still written).
+- **theme**: \`dark\` (default) or \`light\`.
+- **labels**: \`last\` (default), \`none\`, \`extremes\`, \`all\`.
+- **range**: \`${RANGE_DESCRIBE}\` (default \`all\`).
+- **width** / **height**: optional pixel size (clamped); embedded sparklines often use ~320×80.
+- **share**: default \`true\` in hosted mode.
 
 ## Multi-metric (2–5)
-Use **one** of:
-- \`metric\` — single series (unchanged).
-- \`metrics\` — array of 2–5 metric names.
-- \`series\` — array of \`{ name, label?, color? }\` (2–5 entries).
+Use **one** of: \`metric\`, \`metrics\` (2–5 names), or \`series\` (2–5 entries). Set \`align: "season"\` or \`x: "day_of_year"\` to overlay years.
 
-Multi charts share one time axis (aligned buckets), include a color legend, and use an accessible default palette. Set \`align: "season"\` (or \`x: "day_of_year"\`) to overlay multiple years on a shared month/day axis. Optional \`title\`, \`y_label\`, and per-series \`label\` / \`metric_labels\` customize the chart text.
+## Hosted URL morphing
+Share links use \`https://graphmyanything.com/c/<hex-id>\`. Embed variants: \`.svg\`, \`.png\`, \`/svg\`, \`/png\`. Re-render respects stored chart options; Cloudinary-style paths such as \`/c/<id>/t_bar,w_800,h_400.svg\` accept \`t_<type>\` plus optional \`w_\` / \`h_\` when the share service enables morphing (same type vocabulary as this tool).
 
 ## Output
-- **Local mode:** SVG on disk; response includes \`path\`. \`url\` is null.
-- **Hosted mode** (after \`sync\` or API key): \`path\` (local backup) plus \`url\` at \`https://graphmyanything.com/c/<hex-id>\` when \`share\` is not false. Set \`include_embed: true\` to add \`embed_svg\` / \`embed_png\` (and related snippets). Share pages support hover tooltips on markers in a browser.
+- **Local:** SVG path in the response.
+- **Hosted:** local backup \`path\` plus share \`url\` when enabled.
 `;
 
 /** tools/list blurb — details via guide topic chart or chart-guide resource. */
 export const CHART_TOOL_DESCRIPTION =
-  "SVG; align:season overlays years on M/D axis. Multi (2–5) needs Pro. guide topic chart.";
+  "SVG; 20 chart types; optional width/height. Multi (2–5) needs Pro. guide topic chart.";
 
-export const CHART_TYPE_DESCRIBE = "line|bar|area";
+export const CHART_TYPE_DESCRIBE = CHART_TYPES.join("|");
 
 export const CHART_THEME_DESCRIBE = "dark|light";
 

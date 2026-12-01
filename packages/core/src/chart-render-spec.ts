@@ -13,4 +13,6 @@ export type ChartRenderSpec = {
   yLabel?: string;
   /** Top-right brand text; defaults to true when omitted. */
   wordmark?: boolean;
+  width?: number;
+  height?: number;
 };

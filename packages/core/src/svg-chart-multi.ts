@@ -1,5 +1,19 @@
-import { buildBarBucketGrid } from "./bar-chart-buckets.js";
 import type { DataPoint } from "./lttb.js";
+import {
+  chartPaddingFor,
+  clampChartHeight,
+  clampChartWidth,
+  scaledAxisFont,
+  scaledTitleBottomY,
+  scaledTitleFont,
+} from "./chart-layout.js";
+import {
+  renderBulletSvg,
+  renderCartesianSeries,
+  renderMultiSeriesPlot,
+  type PlotScales,
+} from "./chart-render-engine.js";
+import { normalizeMultiChartType } from "./chart-types.js";
 import {
   type ChartLabelsMode,
   type ChartTheme,
@@ -16,7 +30,6 @@ import {
   thinXTickCollisions,
   type PlacedValueLabel,
   type PlotBounds,
-  TITLE_BOTTOM_Y,
 } from "./svg-chart.js";
 import { formatSeasonAxisTick } from "./season-align.js";
 import { chartYLabelText, seriesLegendText } from "./chart-text.js";
@@ -28,10 +41,9 @@ export type MultiChartRenderOptions = {
   yLabel?: string;
   /** Top-right brand label; default true. */
   wordmark?: boolean;
+  width?: number;
+  height?: number;
 };
-
-const W = 640;
-const H = 320;
 const MARKER_R = 3.5;
 const MARKER_HIT_R = 14;
 const LABEL_FONT_SIZE = 9;
@@ -54,11 +66,18 @@ export function renderSvgMultiSeriesChart(
 ): string {
   const xAxis = options.xAxis ?? "calendar";
   const showWordmark = options.wordmark ?? true;
-  const pad = { t: 36, r: 36, b: 72, l: 60 };
+  const W = clampChartWidth(options.width);
+  const H = clampChartHeight(options.height);
+  const plotType = normalizeMultiChartType(type, series.filter((s) => s.points.length > 0).length);
+  const padBase = chartPaddingFor(W, H, plotType);
+  const pad = { ...padBase, b: Math.max(padBase.b, 72 * (H / 320)) };
   const innerW = W - pad.l - pad.r;
   const innerH = H - pad.t - pad.b;
   const t = CHART_THEMES[theme];
   const titleFill = theme === "dark" ? "#f4f4f7" : "#1a1a1a";
+  const titleBottom = scaledTitleBottomY(H);
+  const titleFont = scaledTitleFont(H);
+  const axisFont = scaledAxisFont(H);
 
   const nonEmpty = series.filter((s) => s.points.length > 0);
   if (nonEmpty.length === 0) {
@@ -117,38 +136,39 @@ export function renderSvgMultiSeriesChart(
   const plot: PlotBounds = {
     left: pad.l,
     right: W - pad.r,
-    top: TITLE_BOTTOM_Y,
+    top: titleBottom,
     bottom: baseY - 4,
+  };
+
+  const plotScales: PlotScales = {
+    scaleX,
+    scaleY,
+    baseY,
+    innerW,
+    innerH,
+    xMin,
+    xMax,
   };
 
   let seriesSvg = "";
   const allMarkers: string[] = [];
   const allValueLabels: PlacedValueLabel[] = [];
 
-  if (type === "bar") {
-    const grid = buildBarBucketGrid(nonEmpty.map((s) => s.points));
-    const nSlots = grid.indices.length;
-    const nSeries = nonEmpty.length;
-    const groupW = innerW / Math.max(1, nSlots);
-    const barW = Math.max(1, (groupW * 0.88) / nSeries - 0.5);
-    for (let slot = 0; slot < nSlots; slot++) {
-      const bucketIdx = grid.indices[slot]!;
-      const xCenter = scaleX(grid.tsAtIndex(bucketIdx));
-      for (let si = 0; si < nSeries; si++) {
-        const val = grid.values[si]![slot];
-        if (val == null) continue;
-        const stroke = nonEmpty[si]!.color;
-        const seriesPitch = groupW / nSeries;
-        const x =
-          xCenter -
-          groupW / 2 +
-          si * seriesPitch +
-          (seriesPitch - barW) / 2;
-        const y = scaleY(val);
-        const h = baseY - y;
-        seriesSvg += `<rect x="${x.toFixed(2)}" y="${y.toFixed(2)}" width="${barW.toFixed(2)}" height="${h.toFixed(2)}" fill="${stroke}" opacity="0.85"/>\n  `;
-      }
-    }
+  if (plotType === "bullet") {
+    seriesSvg = renderBulletSvg(
+      nonEmpty[0]!.points,
+      theme,
+      pad.l,
+      baseY,
+      innerW,
+      nonEmpty[1]?.points,
+    );
+  } else if (nonEmpty.length > 1) {
+    seriesSvg = renderMultiSeriesPlot(
+      plotType,
+      nonEmpty.map((s) => ({ color: s.color, points: s.points })),
+      plotScales,
+    );
   }
 
   for (const s of nonEmpty) {
@@ -158,12 +178,20 @@ export function renderSvgMultiSeriesChart(
       (p) => `${scaleX(p.ts).toFixed(2)},${scaleY(p.value).toFixed(2)}`,
     );
 
-    if (type === "bar") {
-      // rects rendered above (grouped buckets)
-    } else if (type === "area" && nonEmpty.length === 1) {
+    if (nonEmpty.length > 1 || plotType === "bullet") {
+      // series layer drawn above (or bullet)
+    } else if (plotType === "area") {
       const areaPath = `M ${coords[0]} L ${coords.slice(1).join(" L ")} L ${scaleX(points[points.length - 1]!.ts).toFixed(2)},${baseY.toFixed(2)} L ${scaleX(points[0]!.ts).toFixed(2)},${baseY.toFixed(2)} Z`;
       seriesSvg += `<path d="${areaPath}" fill="${stroke}33" stroke="none"/>
   <polyline fill="none" stroke="${stroke}" stroke-width="2" stroke-linejoin="round" points="${coords.join(" ")}"/>`;
+    } else if (nonEmpty.length === 1) {
+      seriesSvg += renderCartesianSeries(
+        plotType,
+        points,
+        stroke,
+        `${stroke}33`,
+        plotScales,
+      );
     } else {
       seriesSvg += `<polyline fill="none" stroke="${stroke}" stroke-width="2" stroke-linejoin="round" points="${coords.join(" ")}"/>`;
     }
@@ -221,7 +249,7 @@ export function renderSvgMultiSeriesChart(
 
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">
   <rect width="100%" height="100%" fill="${t.bg}" rx="8"/>
-  <text x="${pad.l}" y="22" fill="${titleFill}" font-family="system-ui,sans-serif" font-size="15" font-weight="600">${escapeXml(title)}</text>
+  <text x="${pad.l}" y="${(22 * H) / 320}" fill="${titleFill}" font-family="system-ui,sans-serif" font-size="${titleFont}" font-weight="600">${escapeXml(title)}</text>
   ${yLabelSvg}
   ${showWordmark ? `<text x="${W - pad.r}" y="22" text-anchor="end" fill="${t.text}" font-size="11" font-family="system-ui,sans-serif">graphmyanything</text>` : ""}
   ${yGrid}

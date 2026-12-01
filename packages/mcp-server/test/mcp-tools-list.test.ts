@@ -9,7 +9,7 @@ const root = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const serverJs = path.join(root, "dist/index.js");
 
 /** On-wire tools/list (chars÷4), local mode — measured after season chart schema. */
-export const ON_WIRE_TOOLS_LIST_TOKENS = 1224;
+export const ON_WIRE_TOOLS_LIST_TOKENS = 1301;
 const MAX_TOKEN_GROWTH = 80;
 
 function rpc(

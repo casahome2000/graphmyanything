@@ -6,6 +6,8 @@ export * from "./tokens.js";
 export * from "./query.js";
 export * from "./svg-chart.js";
 export * from "./bar-chart-buckets.js";
+export * from "./chart-types.js";
+export * from "./chart-layout.js";
 export * from "./time-buckets.js";
 export * from "./multi-series-insight.js";
 export * from "./chart-series-colors.js";

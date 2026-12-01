@@ -12,9 +12,10 @@ import {
   renderSvgChart,
   writeChartFile,
   type ChartLabelsMode,
-  type ChartType,
   type ChartTheme,
 } from "../lib/svg-chart.js";
+import type { ChartToolArgs } from "../tool-schemas.js";
+import { isChartType, type ChartType } from "../lib/chart-types.js";
 import { renderSvgMultiSeriesChart } from "../lib/svg-chart-multi.js";
 import type { ChartSeriesRenderInput } from "../lib/svg-chart-multi.js";
 import { generateMultiSeriesInsight } from "../lib/multi-series-insight.js";
@@ -48,21 +49,7 @@ export type InsightToolArgs = {
   range?: string;
 };
 
-export type ChartToolArgs = {
-  metric?: string;
-  metrics?: string[];
-  series?: SeriesInput[];
-  metric_labels?: Record<string, string>;
-  range?: string;
-  type?: ChartType;
-  theme?: ChartTheme;
-  labels?: ChartLabelsMode;
-  align?: ChartAlignMode;
-  x?: "day_of_year";
-  title?: string;
-  y_label?: string;
-  share?: boolean;
-};
+export type { ChartToolArgs };
 
 function resolveChartAlign(args: ChartToolArgs): ChartAlignMode {
   if (args.align === "season" || args.x === "day_of_year") return "season";
@@ -192,7 +179,8 @@ function renderChartSvg(
   args: ChartToolArgs,
   renderPolicy?: ChartRenderPolicy,
 ): string {
-  const type = args.type ?? "line";
+  const rawType = args.type ?? "line";
+  const type: ChartType = isChartType(rawType) ? rawType : "line";
   const theme = args.theme ?? "dark";
   const labels = args.labels ?? "last";
   const wordmark = renderPolicy?.wordmark ?? true;
@@ -200,6 +188,8 @@ function renderChartSvg(
     xAxis: resolveChartAlign(args) === "season" ? "season" : "calendar",
     yLabel: args.y_label,
     wordmark,
+    width: args.width,
+    height: args.height,
   };
   if (series.length > 1 || resolveChartAlign(args) === "season") {
     return renderSvgMultiSeriesChart(
@@ -223,6 +213,8 @@ function renderChartSvg(
       yLabel: args.y_label,
       xAxis: options.xAxis,
       wordmark,
+      width: args.width,
+      height: args.height,
     },
   );
 }

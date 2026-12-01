@@ -271,6 +271,8 @@ export class HostedClient {
     x?: string;
     title?: string;
     y_label?: string;
+  width?: number;
+  height?: number;
     share?: boolean;
   }): Promise<Record<string, unknown>> {
     const res = await this.fetchFn(
@@ -290,6 +292,8 @@ export class HostedClient {
         "x",
         "title",
         "y_label",
+        "width",
+        "height",
         "share",
       ])}`,
       { headers: this.headers(false) },
