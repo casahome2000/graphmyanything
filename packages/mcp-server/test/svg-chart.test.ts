@@ -16,6 +16,10 @@ import {
   xAxisTimeGranularity,
 } from "../src/lib/svg-chart.js";
 import { renderSvgMultiSeriesChart } from "../src/lib/svg-chart-multi.js";
+import {
+  CHART_TYPES,
+  isChartType,
+} from "../src/lib/chart-types.js";
 
 function planoPopulation29(): DataPoint[] {
   return Array.from({ length: 29 }, (_, i) => ({
@@ -371,6 +375,116 @@ describe("chart wordmark option", () => {
         xAxis: "season",
       }),
     ).not.toContain(">graphmyanything<");
+  });
+});
+
+describe("chart type registry", () => {
+  it("exports 20 chart types", () => {
+    expect(CHART_TYPES).toHaveLength(20);
+    expect(isChartType("line")).toBe(true);
+    expect(isChartType("not-a-chart")).toBe(false);
+  });
+});
+
+const PRIMITIVE_HINTS: Partial<
+  Record<(typeof CHART_TYPES)[number], RegExp>
+> = {
+  line: /<polyline/,
+  area: /<path d="/,
+  step: /<path d="M .* H /,
+  spline: /<path d="M .* C /,
+  sparkline: /<circle/,
+  scatter: /<circle[^>]+r="3\.5"/,
+  bar: /<rect[^>]+opacity="0\.85"/,
+  grouped_bar: /<rect[^>]+opacity="0\.85"/,
+  stacked_bar: /<rect[^>]+opacity="0\.85"/,
+  horizontal_bar: /<rect[^>]+opacity="0\.85"/,
+  lollipop: /<line[^>]+stroke-width="1\.5"/,
+  histogram: /<rect[^>]+opacity="0\.85"/,
+  boxplot: /<rect[^>]+stroke=/,
+  calendar_heatmap: /<rect[^>]+rx="2"/,
+  kpi: /font-weight="700"/,
+  gauge: /<path d="M .* A /,
+  bullet: /stroke="#f59e0b"/,
+  stacked_area: /<path d="/,
+  cumulative: /<path d="/,
+  waterfall: /<rect[^>]+fill="#/,
+};
+
+describe.each(["dark", "light"] as const)("all chart types (%s)", (theme) => {
+  for (const type of CHART_TYPES) {
+    it(`single-series ${type} renders valid svg`, () => {
+      const pts =
+        type === "histogram"
+          ? Array.from({ length: 40 }, (_, i) => ({
+              ts: series200()[i]!.ts,
+              value: 10 + (i % 7) * 3 + (i % 5) * 0.4,
+            }))
+          : series200().slice(0, 30);
+      const svg = renderSvgChart("demo.metric", pts, type, theme, "none", {
+        rawTitle: true,
+        width: type === "sparkline" ? 320 : 640,
+        height: type === "sparkline" ? 80 : 320,
+      });
+      expect(svg).toMatch(/^<svg xmlns/);
+      expect(svg).toContain(`width="${type === "sparkline" ? 320 : 640}"`);
+      const hint = PRIMITIVE_HINTS[type];
+      if (hint) expect(svg).toMatch(hint);
+    });
+  }
+});
+
+describe("multi chart types", () => {
+  const twoSeries = [
+    { label: "a", color: "#7c3aed", points: series200() },
+    {
+      label: "b",
+      color: "#0ea5e9",
+      points: series200().map((p) => ({ ts: p.ts, value: p.value * 0.8 })),
+    },
+  ];
+
+  it("grouped_bar and stacked_bar render rects", () => {
+    for (const type of ["grouped_bar", "stacked_bar", "scatter"] as const) {
+      const svg = renderSvgMultiSeriesChart(
+        "multi",
+        twoSeries,
+        type,
+        "dark",
+        "none",
+        { width: 800, height: 400 },
+      );
+      expect(svg).toMatch(/^<svg/);
+      expect(svg).toContain('width="800"');
+      if (type === "scatter") expect(svg).toMatch(/<circle/);
+      else expect(svg).toMatch(/<rect[^>]+opacity="0\.85"/);
+    }
+  });
+});
+
+describe("chart dimensions and edge cases", () => {
+  it("clamps custom width/height", () => {
+    const svg = renderSvgChart("m", githubStars4(), "line", "dark", "none", {
+      width: 5000,
+      height: 10,
+    });
+    expect(svg).toContain('width="2400"');
+    expect(svg).toContain('height="80"');
+  });
+
+  it("empty series still returns svg", () => {
+    const svg = renderSvgChart("m", [], "gauge", "light");
+    expect(svg).toMatch(/No data/);
+  });
+
+  it("single point renders", () => {
+    const svg = renderSvgChart(
+      "m",
+      [{ ts: 1_700_000_000, value: 42 }],
+      "line",
+      "dark",
+    );
+    expect(svg).toMatch(/<svg/);
   });
 });
 

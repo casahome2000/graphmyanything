@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { CHART_TYPES } from "../src/lib/chart-guide.js";
 import {
   GMA_TOOL_CATALOG,
   gmaPerToolTokenEstimates,
@@ -20,8 +21,8 @@ describe("GMA_TOOL_CATALOG", () => {
     expect(props.labels?.enum).toEqual(["none", "last", "extremes", "all"]);
   });
 
-  it("tools/list catalog stays at or under 720 tokens (chars÷4)", () => {
-    expect(gmaToolsListTokenEstimate()).toBeLessThanOrEqual(720);
+  it("tools/list catalog stays at or under 800 tokens (chars÷4)", () => {
+    expect(gmaToolsListTokenEstimate()).toBeLessThanOrEqual(800);
     expect(gmaToolsListJson().length).toBeGreaterThan(100);
   });
 
@@ -32,7 +33,9 @@ describe("GMA_TOOL_CATALOG", () => {
       { description?: string; enum?: string[] }
     >;
     expect(props.labels?.enum).toEqual(["none", "last", "extremes", "all"]);
-    expect(props.type?.enum).toEqual(["line", "bar", "area"]);
+    expect(props.type?.enum).toEqual([...CHART_TYPES]);
+    expect(props.width?.minimum).toBe(160);
+    expect(props.height?.maximum).toBe(1600);
     expect(props.share?.description).toMatch(/share url/i);
     expect(props.include_embed?.description).toMatch(/embed/i);
     expect(chart?.description).toMatch(/guide|Multi-metric/);
