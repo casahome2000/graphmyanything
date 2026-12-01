@@ -101,7 +101,7 @@ export const chartToolArgsSchema = z
   .superRefine(multiMetricRefine);
 
 export const FORGET_TOOL_DESCRIPTION =
-  "Delete points (metric required). Whole metric: all:true and confirm:true.";
+  "Delete stored points by ts, from/to range, or whole metric (irreversible). Whole metric needs all:true and confirm:true.";
 
 export const forgetToolArgsSchema = z.object({
   metric: z.string(),
@@ -127,8 +127,10 @@ export const GMA_TOOL_ARG_SCHEMAS: Record<string, z.ZodTypeAny> = {
   guide: guideToolArgsSchema,
 };
 
+export const METRIC_NAME_DESCRIBE = "Metric name (namespace.metric.unit).";
+
 export const trackToolInputSchema = {
-  metric: z.string(),
+  metric: z.string().describe(METRIC_NAME_DESCRIBE),
   value: z
     .number()
     .optional()
@@ -155,22 +157,34 @@ export const trackToolInputSchema = {
     .describe(
       'JSON array string [{value, ts?, tags?}]. One of points[]/csv/json only.',
     ),
-  tags: z.record(z.string()).optional(),
+  tags: z
+    .record(z.string())
+    .optional()
+    .describe("Tags for a single-value track; not merged into bulk points[] rows."),
 };
 
 export const guideToolInputSchema = {
   topic: z
     .enum(["usage", "chart"])
     .optional()
-    .describe("usage or chart; omit for both guides."),
+    .describe("Topic: usage or chart; omit for both guides."),
 };
 
 export const queryToolInputSchema = {
-  metric: z.string(),
+  metric: z.string().describe(METRIC_NAME_DESCRIBE),
   range: z.string().optional().describe(RANGE_DESCRIBE),
-  token_budget: z.number().optional(),
-  points: z.union([z.number().min(0), z.literal("auto")]).optional(),
-  also_chart: z.boolean().optional(),
+  token_budget: z
+    .number()
+    .optional()
+    .describe("Max response JSON tokens (default 500)."),
+  points: z
+    .union([z.number().min(0), z.literal("auto")])
+    .optional()
+    .describe("LTTB series: omit/0 none, N cap, or auto."),
+  also_chart: z
+    .boolean()
+    .optional()
+    .describe("Include compact chart hint in response."),
 };
 
 const MULTI_METRICS_DESCRIBE = "2–5 names; not with metric.";
@@ -207,25 +221,41 @@ export const chartToolInputSchema = {
     .max(5)
     .optional()
     .describe(MULTI_SERIES_DESCRIBE),
-  metric_labels: z.record(z.string()).optional(),
+  metric_labels: z
+    .record(z.string())
+    .optional()
+    .describe("Legend labels by metric name."),
   range: z.string().optional().describe(RANGE_DESCRIBE),
-  type: chartTypeZodEnum.optional(),
-  theme: z.enum(["dark", "light"]).optional(),
-  labels: z.enum(["none", "last", "extremes", "all"]).optional(),
-  align: z.enum(["calendar", "season"]).optional(),
-  x: z.literal("day_of_year").optional(),
-  title: z.string().optional(),
-  y_label: z.string().optional(),
-  width: z.number().int().min(160).max(2400).optional(),
-  height: z.number().int().min(80).max(1600).optional(),
-  color: z.string().optional(),
-  colors: z.array(z.string()).min(1).max(5).optional(),
-  share: z.boolean().optional().describe("Hosted share url (default true)."),
-  include_embed: z.boolean().optional().describe("Hosted embed urls if true."),
+  type: chartTypeZodEnum
+    .optional()
+    .describe("Chart type (default line); guide topic chart lists all."),
+  theme: z.enum(["dark", "light"]).optional().describe("dark (default) or light."),
+  labels: z
+    .enum(["none", "last", "extremes", "all"])
+    .optional()
+    .describe("Point labels (default last)."),
+  align: z
+    .enum(["calendar", "season"])
+    .optional()
+    .describe("Multi-series align: calendar or season."),
+  x: z.literal("day_of_year").optional().describe("Day-of-year X axis."),
+  title: z.string().optional().describe("Chart title."),
+  y_label: z.string().optional().describe("Y-axis label."),
+  width: z.number().int().min(160).max(2400).optional().describe("Width px (160–2400)."),
+  height: z.number().int().min(80).max(1600).optional().describe("Height px (80–1600)."),
+  color: z.string().optional().describe("Hex color #RRGGBB."),
+  colors: z
+    .array(z.string())
+    .min(1)
+    .max(5)
+    .optional()
+    .describe("Hex colors per series."),
+  share: z.boolean().optional().describe("Hosted share URL (default on)."),
+  include_embed: z.boolean().optional().describe("Hosted embed URLs if share on."),
 };
 
 export const forgetToolInputSchema = {
-  metric: z.string(),
+  metric: z.string().describe(METRIC_NAME_DESCRIBE),
   ts: z.number().optional().describe("Delete one point at Unix ts."),
   from: z.number().optional().describe("Range delete start (with to)."),
   to: z.number().optional().describe("Range delete end (with from)."),

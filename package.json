@@ -2,6 +2,7 @@
   "name": "graphmyanything",
   "version": "0.0.0",
   "private": true,
+  "license": "MIT",
   "description": "Workspace root for graphmyanything-mcp and local validation scripts",
   "scripts": {
     "build:core": "npm run build --prefix packages/core",
