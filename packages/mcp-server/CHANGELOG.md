@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.2.17 — 2026-12-01
+
+### Added
+- **MCP tool annotations:** every registered tool now advertises `readOnlyHint`, `destructiveHint`, `idempotentHint`, and `openWorldHint` so clients can route calls safely (read vs write vs destructive).
+
+### Changed
+- **Tool descriptions:** shorter primary descriptions with explicit sibling-tool guidance (`track` / `query` / `insight` / `chart` / `guide` / `forget`) so agents pick the right surface on the first call.
+- **Input schemas:** parameter `description` fields are filled in across all six tools (bulk track inputs, query ranges, chart layout and series options, guide topics, forget scopes).
+- **Workspace metadata:** root `package.json` declares MIT `license` alongside the published MCP package.
+
 ## 0.2.16 — 2026-12-01
 
 ### Added
