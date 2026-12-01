@@ -273,6 +273,8 @@ export class HostedClient {
     y_label?: string;
   width?: number;
   height?: number;
+    color?: string;
+    colors?: string[];
     share?: boolean;
   }): Promise<Record<string, unknown>> {
     const res = await this.fetchFn(
@@ -282,6 +284,7 @@ export class HostedClient {
           metric_labels: args.metric_labels
             ? JSON.stringify(args.metric_labels)
             : undefined,
+          colors: args.colors ? JSON.stringify(args.colors) : undefined,
         },
         [
         "range",
@@ -294,6 +297,8 @@ export class HostedClient {
         "y_label",
         "width",
         "height",
+        "color",
+        "colors",
         "share",
       ])}`,
       { headers: this.headers(false) },

@@ -190,6 +190,7 @@ function renderChartSvg(
     wordmark,
     width: args.width,
     height: args.height,
+    colors: args.colors,
   };
   if (series.length > 1 || resolveChartAlign(args) === "season") {
     return renderSvgMultiSeriesChart(
@@ -215,6 +216,7 @@ function renderChartSvg(
       wordmark,
       width: args.width,
       height: args.height,
+      color: args.color,
     },
   );
 }
