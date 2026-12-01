@@ -1,3 +1,4 @@
+import { bucketPointsForBarChart } from "./bar-chart-buckets.js";
 import type { DataPoint } from "./lttb.js";
 import { formatSeasonAxisTick } from "./season-align.js";
 import { chartYLabelText } from "./chart-text.js";
@@ -511,9 +512,10 @@ export function renderSvgChart(
   const baseY = pad.t + innerH;
 
   let series = "";
-  if (type === "bar" && points.length <= 120) {
-    const barW = Math.max(2, innerW / points.length - 1);
-    series = points
+  if (type === "bar") {
+    const barPoints = bucketPointsForBarChart(points);
+    const barW = Math.max(2, innerW / barPoints.length - 1);
+    series = barPoints
       .map((p) => {
         const x = scaleX(p.ts) - barW / 2;
         const y = scaleY(p.value);

@@ -1,3 +1,4 @@
+import { buildBarBucketGrid } from "./bar-chart-buckets.js";
 import type { DataPoint } from "./lttb.js";
 import {
   type ChartLabelsMode,
@@ -124,6 +125,32 @@ export function renderSvgMultiSeriesChart(
   const allMarkers: string[] = [];
   const allValueLabels: PlacedValueLabel[] = [];
 
+  if (type === "bar") {
+    const grid = buildBarBucketGrid(nonEmpty.map((s) => s.points));
+    const nSlots = grid.indices.length;
+    const nSeries = nonEmpty.length;
+    const groupW = innerW / Math.max(1, nSlots);
+    const barW = Math.max(1, (groupW * 0.88) / nSeries - 0.5);
+    for (let slot = 0; slot < nSlots; slot++) {
+      const bucketIdx = grid.indices[slot]!;
+      const xCenter = scaleX(grid.tsAtIndex(bucketIdx));
+      for (let si = 0; si < nSeries; si++) {
+        const val = grid.values[si]![slot];
+        if (val == null) continue;
+        const stroke = nonEmpty[si]!.color;
+        const seriesPitch = groupW / nSeries;
+        const x =
+          xCenter -
+          groupW / 2 +
+          si * seriesPitch +
+          (seriesPitch - barW) / 2;
+        const y = scaleY(val);
+        const h = baseY - y;
+        seriesSvg += `<rect x="${x.toFixed(2)}" y="${y.toFixed(2)}" width="${barW.toFixed(2)}" height="${h.toFixed(2)}" fill="${stroke}" opacity="0.85"/>\n  `;
+      }
+    }
+  }
+
   for (const s of nonEmpty) {
     const points = s.points;
     const stroke = s.color;
@@ -131,16 +158,8 @@ export function renderSvgMultiSeriesChart(
       (p) => `${scaleX(p.ts).toFixed(2)},${scaleY(p.value).toFixed(2)}`,
     );
 
-    if (type === "bar" && points.length <= 120 && nonEmpty.length === 1) {
-      const barW = Math.max(2, innerW / points.length - 1);
-      seriesSvg += points
-        .map((p) => {
-          const x = scaleX(p.ts) - barW / 2;
-          const y = scaleY(p.value);
-          const h = baseY - y;
-          return `<rect x="${x.toFixed(2)}" y="${y.toFixed(2)}" width="${barW.toFixed(2)}" height="${h.toFixed(2)}" fill="${stroke}" opacity="0.85"/>`;
-        })
-        .join("\n  ");
+    if (type === "bar") {
+      // rects rendered above (grouped buckets)
     } else if (type === "area" && nonEmpty.length === 1) {
       const areaPath = `M ${coords[0]} L ${coords.slice(1).join(" L ")} L ${scaleX(points[points.length - 1]!.ts).toFixed(2)},${baseY.toFixed(2)} L ${scaleX(points[0]!.ts).toFixed(2)},${baseY.toFixed(2)} Z`;
       seriesSvg += `<path d="${areaPath}" fill="${stroke}33" stroke="none"/>
