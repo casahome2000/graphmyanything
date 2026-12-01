@@ -63,7 +63,7 @@ Share links use \`https://graphmyanything.com/c/<hex-id>\`. Embed variants: \`.s
 
 /** tools/list blurb — details via guide topic chart or chart-guide resource. */
 export const CHART_TOOL_DESCRIPTION =
-  "SVG; 20 chart types; optional width/height. Multi (2–5) needs Pro. guide topic chart.";
+  "Render SVG chart(s) from stored metrics; optional hosted share URL. Twenty chart types; optional width, height, colors. Use for visuals; use query for numbers and insight for prose.";
 
 export const CHART_TYPE_DESCRIBE = CHART_TYPES.join("|");
 

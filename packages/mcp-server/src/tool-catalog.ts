@@ -5,7 +5,16 @@ import {
   CHART_TYPES,
   RANGE_DESCRIBE,
 } from "./lib/chart-guide.js";
-import { FORGET_TOOL_DESCRIPTION } from "./tool-schemas.js";
+import {
+  FORGET_TOOL_DESCRIPTION,
+  METRIC_NAME_DESCRIBE,
+} from "./tool-schemas.js";
+import {
+  GUIDE_TOOL_DESCRIPTION,
+  INSIGHT_TOOL_DESCRIPTION,
+  QUERY_TOOL_DESCRIPTION,
+  TRACK_TOOL_DESCRIPTION,
+} from "./tool-definitions.js";
 
 export type ToolDef = {
   name: string;
@@ -14,19 +23,26 @@ export type ToolDef = {
   inputSchema: Record<string, unknown>;
 };
 
+const MULTI_METRICS_DESCRIBE = "2–5 names; not with metric.";
+const MULTI_SERIES_DESCRIBE = "2–5 {name,label?,color?}; not with metric.";
+
 export const GMA_TOOL_CATALOG: ToolDef[] = [
   {
     name: "track",
     title: "Track",
-    description:
-      "Upsert by metric+ts; written/replaced counts. Free reads last 90d by point ts; send all points at once.",
+    description: TRACK_TOOL_DESCRIPTION,
     inputSchema: {
       type: "object",
       properties: {
-        metric: { type: "string" },
-        value: { type: "number" },
+        metric: { type: "string", description: METRIC_NAME_DESCRIBE },
+        value: {
+          type: "number",
+          description: "Single live point (not with points[]/csv/json).",
+        },
         points: {
           type: "array",
+          description:
+            "All points in one call; do not batch across track calls.",
           items: {
             type: "object",
             properties: {
@@ -37,9 +53,21 @@ export const GMA_TOOL_CATALOG: ToolDef[] = [
             required: ["value"],
           },
         },
-        points_csv: { type: "string" },
-        points_json: { type: "string" },
-        tags: { type: "object" },
+        points_csv: {
+          type: "string",
+          description:
+            "CSV with header ts,value[,tag cols]; ts ISO-8601 or Unix. One of points[]/csv/json only.",
+        },
+        points_json: {
+          type: "string",
+          description:
+            "JSON array string [{value, ts?, tags?}]. One of points[]/csv/json only.",
+        },
+        tags: {
+          type: "object",
+          description:
+            "Tags for a single-value track; not merged into bulk points[] rows.",
+        },
       },
       required: ["metric"],
     },
@@ -47,17 +75,24 @@ export const GMA_TOOL_CATALOG: ToolDef[] = [
   {
     name: "query",
     title: "Query",
-    description: "Summary + optional LTTB series.",
+    description: QUERY_TOOL_DESCRIPTION,
     inputSchema: {
       type: "object",
       properties: {
-        metric: { type: "string" },
+        metric: { type: "string", description: METRIC_NAME_DESCRIBE },
         range: { type: "string", description: RANGE_DESCRIBE },
-        token_budget: { type: "number" },
+        token_budget: {
+          type: "number",
+          description: "Max response JSON tokens (default 500).",
+        },
         points: {
           oneOf: [{ type: "number", minimum: 0 }, { type: "string", enum: ["auto"] }],
+          description: "LTTB series: omit/0 none, N cap, or auto.",
         },
-        also_chart: { type: "boolean" },
+        also_chart: {
+          type: "boolean",
+          description: "Include compact chart hint in response.",
+        },
       },
       required: ["metric"],
     },
@@ -65,13 +100,20 @@ export const GMA_TOOL_CATALOG: ToolDef[] = [
   {
     name: "insight",
     title: "Insight",
-    description: "Trend, anomalies, naive forecast.",
+    description: INSIGHT_TOOL_DESCRIPTION,
     inputSchema: {
       type: "object",
       properties: {
-        metric: { type: "string" },
-        metrics: { type: "array", items: { type: "string" } },
-        series: { type: "array" },
+        metric: { type: "string", description: "Single metric." },
+        metrics: {
+          type: "array",
+          items: { type: "string" },
+          description: MULTI_METRICS_DESCRIBE,
+        },
+        series: {
+          type: "array",
+          description: MULTI_SERIES_DESCRIBE,
+        },
         range: { type: "string", description: RANGE_DESCRIBE },
       },
     },
@@ -83,17 +125,17 @@ export const GMA_TOOL_CATALOG: ToolDef[] = [
     inputSchema: {
       type: "object",
       properties: {
-        metric: { type: "string" },
-        ts: { type: "number" },
-        from: { type: "number" },
-        to: { type: "number" },
+        metric: { type: "string", description: METRIC_NAME_DESCRIBE },
+        ts: { type: "number", description: "Delete one point at Unix ts." },
+        from: { type: "number", description: "Range delete start (with to)." },
+        to: { type: "number", description: "Range delete end (with from)." },
         all: {
           type: "boolean",
-          description: "Delete all points for metric; requires confirm:true.",
+          description: "Delete every point for metric; requires confirm:true.",
         },
         confirm: {
           type: "boolean",
-          description: "Must be true when all:true.",
+          description: "Must be true when all:true (whole-metric delete).",
         },
       },
       required: ["metric"],
@@ -106,35 +148,90 @@ export const GMA_TOOL_CATALOG: ToolDef[] = [
     inputSchema: {
       type: "object",
       properties: {
-        metric: { type: "string" },
-        metrics: { type: "array", items: { type: "string" } },
-        series: { type: "array" },
+        metric: { type: "string", description: "Single metric." },
+        metrics: {
+          type: "array",
+          items: { type: "string" },
+          description: MULTI_METRICS_DESCRIBE,
+        },
+        series: {
+          type: "array",
+          description: MULTI_SERIES_DESCRIBE,
+        },
+        metric_labels: {
+          type: "object",
+          additionalProperties: { type: "string" },
+          description: "Legend labels by metric name.",
+        },
         range: { type: "string", description: RANGE_DESCRIBE },
-        type: { type: "string", enum: [...CHART_TYPES] },
-        theme: { type: "string", enum: ["dark", "light"] },
-        labels: { type: "string", enum: ["none", "last", "extremes", "all"] },
-        align: { type: "string", enum: ["calendar", "season"] },
-        x: { type: "string", enum: ["day_of_year"] },
-        title: { type: "string" },
-        y_label: { type: "string" },
-        width: { type: "number", minimum: 160, maximum: 2400 },
-        height: { type: "number", minimum: 80, maximum: 1600 },
-        color: { type: "string" },
-        colors: { type: "array", items: { type: "string" } },
-        metric_labels: { type: "object", additionalProperties: { type: "string" } },
-        share: { type: "boolean", description: "Hosted share url (default true)." },
-        include_embed: { type: "boolean", description: "Hosted embed urls if true." },
+        type: {
+          type: "string",
+          enum: [...CHART_TYPES],
+          description: "Chart type (default line); guide topic chart lists all.",
+        },
+        theme: {
+          type: "string",
+          enum: ["dark", "light"],
+          description: "dark (default) or light.",
+        },
+        labels: {
+          type: "string",
+          enum: ["none", "last", "extremes", "all"],
+          description: "Point labels (default last).",
+        },
+        align: {
+          type: "string",
+          enum: ["calendar", "season"],
+          description: "Multi-series align: calendar or season.",
+        },
+        x: {
+          type: "string",
+          enum: ["day_of_year"],
+          description: "Day-of-year X axis.",
+        },
+        title: { type: "string", description: "Chart title." },
+        y_label: { type: "string", description: "Y-axis label." },
+        width: {
+          type: "number",
+          minimum: 160,
+          maximum: 2400,
+          description: "Width px (160–2400).",
+        },
+        height: {
+          type: "number",
+          minimum: 80,
+          maximum: 1600,
+          description: "Height px (80–1600).",
+        },
+        color: { type: "string", description: "Hex color #RRGGBB." },
+        colors: {
+          type: "array",
+          items: { type: "string" },
+          description: "Hex colors per series.",
+        },
+        share: {
+          type: "boolean",
+          description: "Hosted share URL (default on).",
+        },
+        include_embed: {
+          type: "boolean",
+          description: "Hosted embed URLs if share on.",
+        },
       },
     },
   },
   {
     name: "guide",
     title: "Guide",
-    description: "Full usage or chart markdown (topic usage|chart; omit for both).",
+    description: GUIDE_TOOL_DESCRIPTION,
     inputSchema: {
       type: "object",
       properties: {
-        topic: { type: "string", enum: ["usage", "chart"] },
+        topic: {
+          type: "string",
+          enum: ["usage", "chart"],
+          description: "Topic: usage or chart; omit for both guides.",
+        },
       },
     },
   },

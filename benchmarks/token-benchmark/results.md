@@ -2,7 +2,7 @@
 
 ## Headline (defensible)
 
-> End-to-end (excl. tool defs), GMA lean is **288** tokens vs **658** file-Python (**56.2% fewer**), with **814**-token MCP schemas vs **248**-token file/shell harness schemas.
+> End-to-end (excl. tool defs), GMA lean is **288** tokens vs **658** file-Python (**56.2% fewer**), with **1,304**-token MCP schemas vs **248**-token file/shell harness schemas.
 
 **Best-case file Python (~167 tokens) is ~4× too low.** Measured **end-to-end** file flow (search → locate → schema → script → pip → run → **shared final answer**): **658** tokens (8.6 turns, 6.3 tool calls).
 
@@ -144,13 +144,13 @@
 
 | Bundle | Tools | Schema tokens (tools/list JSON) |
 |--------|-------|----------------------------------|
-| GraphMyAnything MCP | 6 | **814** |
+| GraphMyAnything MCP | 6 | **1,304** |
 | Python agent harness (representative) | 6 | **248** |
 
 | Flow | Excl. defs | + defs × turns | + defs once (cached) |
 |------|------------|----------------|----------------------|
 | Python file E2E cold | 658 | **2,791** | 906 |
-| GMA lean | 288 | **2,730** | 1,102 |
+| GMA lean | 288 | **4,200** | 1,592 |
 
 Prompt caching often discounts repeated tool schemas after turn 1; we show both **worst-case (× turns)** and **cached-once**.
 

@@ -23,6 +23,16 @@ import {
   trackToolInputSchema,
   guideToolInputSchema,
 } from "./tool-schemas.js";
+import {
+  GMA_CHART_ANNOTATIONS,
+  GMA_FORGET_ANNOTATIONS,
+  GMA_READ_LOCAL_ANNOTATIONS,
+  GMA_TRACK_ANNOTATIONS,
+  GUIDE_TOOL_DESCRIPTION,
+  INSIGHT_TOOL_DESCRIPTION,
+  QUERY_TOOL_DESCRIPTION,
+  TRACK_TOOL_DESCRIPTION,
+} from "./tool-definitions.js";
 import { readConfig } from "./config.js";
 import { resolveApiKey } from "./mode.js";
 import {
@@ -68,9 +78,9 @@ export async function startMcpServer(): Promise<void> {
     "track",
     {
       title: "Track",
-      description:
-        "Upsert by metric+ts; written/replaced counts. Free reads last 90d by point ts; send all points at once.",
+      description: TRACK_TOOL_DESCRIPTION,
       inputSchema: trackToolInputSchema,
+      annotations: GMA_TRACK_ANNOTATIONS,
     },
     wrapToolJson((args) => runTrack(rt, args)),
   );
@@ -79,8 +89,9 @@ export async function startMcpServer(): Promise<void> {
     "query",
     {
       title: "Query",
-      description: "Summary + optional LTTB series.",
+      description: QUERY_TOOL_DESCRIPTION,
       inputSchema: queryToolInputSchema,
+      annotations: GMA_READ_LOCAL_ANNOTATIONS,
     },
     wrapToolJson((args) => runQuery(rt, args)),
   );
@@ -89,8 +100,9 @@ export async function startMcpServer(): Promise<void> {
     "insight",
     {
       title: "Insight",
-      description: "Trend, anomalies, naive forecast.",
+      description: INSIGHT_TOOL_DESCRIPTION,
       inputSchema: insightToolInputSchema,
+      annotations: GMA_READ_LOCAL_ANNOTATIONS,
     },
     wrapToolJson((args) => runInsight(rt, args)),
   );
@@ -101,6 +113,7 @@ export async function startMcpServer(): Promise<void> {
       title: "Forget",
       description: FORGET_TOOL_DESCRIPTION,
       inputSchema: forgetToolInputSchema,
+      annotations: GMA_FORGET_ANNOTATIONS,
     },
     wrapToolJson((args) => runForget(rt, args)),
   );
@@ -111,6 +124,7 @@ export async function startMcpServer(): Promise<void> {
       title: "Chart",
       description: CHART_TOOL_DESCRIPTION,
       inputSchema: chartToolInputSchema,
+      annotations: GMA_CHART_ANNOTATIONS,
     },
     wrapToolJson((args) => runChart(rt, args)),
   );
@@ -119,9 +133,9 @@ export async function startMcpServer(): Promise<void> {
     "guide",
     {
       title: "Guide",
-      description:
-        "Full usage or chart markdown (topic usage|chart; omit for both).",
+      description: GUIDE_TOOL_DESCRIPTION,
       inputSchema: guideToolInputSchema,
+      annotations: GMA_READ_LOCAL_ANNOTATIONS,
     },
     async (args) => {
       try {
