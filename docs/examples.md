@@ -1,6 +1,6 @@
 # GraphMyAnything — example prompts & tool calls
 
-Each example has a **user prompt**, the **tool call** (arguments matching the **<!-- fact:package.version -->0.2.16<!-- /fact -->** Zod schemas), and a **sample response** shape. Example JSON is validated in CI (`test/example-args.test.ts`).
+Each example has a **user prompt**, the **tool call** (arguments matching the **<!-- fact:package.version -->0.2.17<!-- /fact -->** Zod schemas), and a **sample response** shape. Example JSON is validated in CI (`test/example-args.test.ts`).
 
 Registered tools match MCP `tools/list` (see `packages/mcp-server/src/tool-catalog.ts`). All successful responses include `tokens_estimate` (JSON length ÷ 4, approximate).
 
