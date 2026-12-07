@@ -48,7 +48,7 @@ All types render as pure SVG (default 640×320). Optional \`width\` (160–2400)
 - **labels**: \`last\` (default), \`none\`, \`extremes\`, \`all\`.
 - **range**: \`${RANGE_DESCRIBE}\` (default \`all\`).
 - **width** / **height**: optional pixel size (clamped); embedded sparklines often use ~320×80.
-- **share**: default \`true\` in hosted mode.
+- **share**: omitted or \`true\` requests a hosted share URL (after sync); ignored in local-only mode except \`share: true\` prompts sign-in. Default is on when hosted, off when local.
 
 ## Multi-metric (2–5)
 Use **one** of: \`metric\`, \`metrics\` (2–5 names), or \`series\` (2–5 entries). Set \`align: "season"\` or \`x: "day_of_year"\` to overlay years.

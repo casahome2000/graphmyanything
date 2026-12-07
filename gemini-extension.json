@@ -1,6 +1,6 @@
 {
   "name": "graphmyanything",
-  "version": "0.2.17",
+  "version": "0.2.18",
   "description": "Build once, ask forever. Agent metric memory: query, insight, and shareable charts.",
   "mcpServers": {
     "graphmyanything": {

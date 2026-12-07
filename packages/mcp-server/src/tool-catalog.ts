@@ -211,7 +211,8 @@ export const GMA_TOOL_CATALOG: ToolDef[] = [
         },
         share: {
           type: "boolean",
-          description: "Hosted share URL (default on).",
+          description:
+            "Hosted share URL (default on when synced; local writes SVG only unless true).",
         },
         include_embed: {
           type: "boolean",
