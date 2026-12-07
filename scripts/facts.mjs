@@ -170,6 +170,67 @@ function checkRegistryDescriptions(facts) {
   return errors;
 }
 
+const MCP_PKG_JSON = path.join(ROOT, "packages/mcp-server/package.json");
+
+/** Release pins must match packages/mcp-server/package.json (source of truth). */
+function checkMcpPackageVersionPins(facts) {
+  const errors = [];
+  const pkg = JSON.parse(fs.readFileSync(MCP_PKG_JSON, "utf8"));
+  const canonical = pkg.version;
+  const pins = [
+    ["facts/facts.json package.version", facts.package?.version],
+    [
+      "packages/mcp-server/src/version.ts PACKAGE_VERSION",
+      fs
+        .readFileSync(path.join(ROOT, "packages/mcp-server/src/version.ts"), "utf8")
+        .match(/PACKAGE_VERSION = "([^"]+)"/)?.[1],
+    ],
+    [
+      "packages/mcp-server/server.json version",
+      JSON.parse(
+        fs.readFileSync(path.join(ROOT, "packages/mcp-server/server.json"), "utf8"),
+      ).version,
+    ],
+    [
+      "packages/mcp-server/server.json packages[0].version",
+      JSON.parse(
+        fs.readFileSync(path.join(ROOT, "packages/mcp-server/server.json"), "utf8"),
+      ).packages?.[0]?.version,
+    ],
+    [
+      "packages/mcp-server/package-lock.json version",
+      JSON.parse(
+        fs.readFileSync(path.join(ROOT, "packages/mcp-server/package-lock.json"), "utf8"),
+      ).version,
+    ],
+    [
+      "Dockerfile GMA_MCP_VERSION",
+      fs
+        .readFileSync(path.join(ROOT, "Dockerfile"), "utf8")
+        .match(/GMA_MCP_VERSION=([\d.]+)/)?.[1],
+    ],
+    [
+      "gemini-extension.json version",
+      JSON.parse(fs.readFileSync(path.join(ROOT, "gemini-extension.json"), "utf8"))
+        .version,
+    ],
+    [
+      ".cursor-plugin/plugin.json version",
+      JSON.parse(
+        fs.readFileSync(path.join(ROOT, ".cursor-plugin/plugin.json"), "utf8"),
+      ).version,
+    ],
+  ];
+  for (const [label, value] of pins) {
+    if (value !== canonical) {
+      errors.push(
+        `${label}: ${value ?? "(missing)"} != packages/mcp-server/package.json ${canonical}`,
+      );
+    }
+  }
+  return errors;
+}
+
 /** Flag bare headline copy outside `<!-- fact:copy.headline -->` markers. */
 const HEADLINE_SCAN_FILES = [
   ...MARKER_FILES,
@@ -225,6 +286,7 @@ function checkAll() {
   const facts = loadFacts();
   const errors = [];
   errors.push(...checkRegistryDescriptions(facts));
+  errors.push(...checkMcpPackageVersionPins(facts));
   errors.push(...checkHeadlineLiterals(facts));
   errors.push(...checkBenchmarkFacts(facts));
   for (const rel of MARKER_FILES) {
