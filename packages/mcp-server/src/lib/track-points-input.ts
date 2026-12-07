@@ -4,13 +4,21 @@ export type TrackPointRow = {
   tags?: Record<string, string>;
 };
 
+/** Unix epoch seconds; values ≥ 1e12 are treated as milliseconds (hosted API parity). */
+export function normalizeTrackUnixTs(ts: number): number {
+  if (!Number.isFinite(ts)) {
+    throw new Error(`Invalid ts: ${ts}`);
+  }
+  return ts >= 1e12 ? Math.floor(ts / 1000) : Math.floor(ts);
+}
+
 function parseTs(raw: string): number {
   const trimmed = raw.trim();
   if (!trimmed) throw new Error("ts is required in points row");
   if (/^-?\d+(\.\d+)?$/.test(trimmed)) {
     const n = Number(trimmed);
     if (!Number.isFinite(n)) throw new Error(`Invalid ts: ${raw}`);
-    return n < 1e12 ? Math.floor(n) : Math.floor(n / 1000);
+    return normalizeTrackUnixTs(n);
   }
   const ms = Date.parse(trimmed);
   if (Number.isNaN(ms)) {
@@ -103,7 +111,7 @@ export function parsePointsJson(jsonText: string): TrackPointRow[] {
     let ts: number | undefined;
     if (o.ts != null) {
       if (typeof o.ts === "number") {
-        ts = o.ts < 1e12 ? Math.floor(o.ts) : Math.floor(o.ts / 1000);
+        ts = normalizeTrackUnixTs(o.ts);
       } else if (typeof o.ts === "string") {
         ts = parseTs(o.ts);
       } else {
@@ -153,16 +161,30 @@ export function refineTrackBulkInput(
   }
 }
 
+function normalizeResolvedPoints(
+  points: TrackPointRow[] | undefined,
+): TrackPointRow[] | undefined {
+  if (!points?.length) return points;
+  return points.map((p) => ({
+    ...p,
+    ts: p.ts == null ? undefined : normalizeTrackUnixTs(p.ts),
+  }));
+}
+
 export function resolveTrackPoints(args: RawTrackArgs): Omit<RawTrackArgs, "points_csv" | "points_json"> {
   const { points_csv, points_json, ...rest } = args;
+  let resolved: Omit<RawTrackArgs, "points_csv" | "points_json">;
   if (rest.points?.length || rest.value != null || (!points_csv?.trim() && !points_json?.trim())) {
-    return rest;
+    resolved = rest;
+  } else if (points_csv?.trim()) {
+    resolved = { ...rest, points: parsePointsCsv(points_csv) };
+  } else if (points_json?.trim()) {
+    resolved = { ...rest, points: parsePointsJson(points_json) };
+  } else {
+    resolved = rest;
   }
-  if (points_csv?.trim()) {
-    return { ...rest, points: parsePointsCsv(points_csv) };
+  if (resolved.points?.length) {
+    return { ...resolved, points: normalizeResolvedPoints(resolved.points)! };
   }
-  if (points_json?.trim()) {
-    return { ...rest, points: parsePointsJson(points_json) };
-  }
-  return rest;
+  return resolved;
 }

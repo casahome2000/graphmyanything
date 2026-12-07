@@ -33,4 +33,13 @@ describe("track bulk input", () => {
     });
     expect(out.points).toEqual([{ ts: 1, value: 5, tags: undefined }]);
   });
+
+  it("normalizes millisecond ts in points[] to seconds", () => {
+    const ms = 1_700_000_000_000;
+    const out = resolveTrackPoints({
+      metric: "a.b",
+      points: [{ value: 7, ts: ms }],
+    });
+    expect(out.points![0]!.ts).toBe(1_700_000_000);
+  });
 });

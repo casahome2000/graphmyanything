@@ -250,7 +250,12 @@ export const chartToolInputSchema = {
     .max(5)
     .optional()
     .describe("Hex colors per series."),
-  share: z.boolean().optional().describe("Hosted share URL (default on)."),
+  share: z
+    .boolean()
+    .optional()
+    .describe(
+      "Hosted share URL (default on when synced; local mode writes SVG only unless true).",
+    ),
   include_embed: z.boolean().optional().describe("Hosted embed URLs if share on."),
 };
 

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.18 — 2026-12-07
+
+### Fixed
+- **`chart` in local mode:** omitting `share` now writes the local SVG (`path`) instead of requiring `share: false`. Share URLs are still requested by default only after sync (hosted mode); `share: true` without sync still prompts sign-in.
+- **`track` timestamps:** millisecond epoch values (≥ 1e12) in `points[]`, `points_csv`, and `points_json` normalize to Unix seconds before storage, matching hosted ingest and fixing queries that previously returned empty series.
+
 ## 0.2.17 — 2026-12-01
 
 ### Added

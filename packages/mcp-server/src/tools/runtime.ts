@@ -11,7 +11,6 @@ import {
 import { resolveTrackPoints, type RawTrackArgs } from "../lib/track-points-input.js";
 import { uploadLocalBacklogToHosted } from "../lib/local-backlog-upload.js";
 import { refreshToolRuntime } from "../lib/runtime-resolve.js";
-import { resolveApiKey } from "../mode.js";
 import { withTokensEstimate } from "../lib/tokens.js";
 import {
   handleChart,
@@ -33,10 +32,6 @@ export type ToolRuntime = {
 };
 
 let localBacklogUploadedThisSession = false;
-
-function resolveApiKeyFromRuntime(rt: ToolRuntime): string | undefined {
-  return rt.resolveApiKey?.() ?? resolveApiKey();
-}
 
 export function resetRuntimeSessionForTests(): void {
   localBacklogUploadedThisSession = false;
@@ -136,14 +131,9 @@ export async function runChart(
     include_embed?: boolean;
   },
 ): Promise<Record<string, unknown>> {
-  const wantsShare = args.share !== false;
-  const forcedLocal =
-    process.env.GRAPHMYANYTHING_MODE?.trim().toLowerCase() === "local";
-  if (wantsShare && !forcedLocal && !resolveApiKeyFromRuntime(rt)) {
-    throwChartShareRequiresSignIn();
-  }
   await ensureToolRuntime(rt);
-  if (wantsShare && rt.mode === "local") {
+  const isHosted = rt.mode === "hosted" && Boolean(rt.client);
+  if (args.share === true && !isHosted) {
     throwChartShareRequiresSignIn();
   }
   if (rt.mode === "hosted" && rt.client) {
