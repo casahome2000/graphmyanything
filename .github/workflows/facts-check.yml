@@ -13,6 +13,9 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "24"
+          check-latest: true
+      - name: Require patched Node (Dec 2026 security release)
+        run: node scripts/assert-patched-node.mjs
       - name: Install core deps
         run: npm ci --prefix packages/core
       - name: Install mcp-server deps

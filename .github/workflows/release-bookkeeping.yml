@@ -31,6 +31,14 @@ jobs:
         with:
           fetch-depth: 0
 
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          check-latest: true
+
+      - name: Require patched Node (Dec 2026 security release)
+        run: node scripts/assert-patched-node.mjs
+
       - name: Read package version
         id: meta
         run: |

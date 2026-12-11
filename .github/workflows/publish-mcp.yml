@@ -20,7 +20,10 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "24"
+          check-latest: true
           registry-url: https://registry.npmjs.org
+      - name: Require patched Node (Dec 2026 security release)
+        run: node ../../scripts/assert-patched-node.mjs
       - name: Require npm for OIDC provenance
         run: |
           npm install -g "npm@>=11.5.1"
