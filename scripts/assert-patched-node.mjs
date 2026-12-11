@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * Fail CI if Node is below the Dec 9, 2026 security patch floor for its major line.
- * @see https://nodejs.org/en/blog/vulnerability/december-2025-security-releases
+ * @see https://nodejs.org/en/blog/vulnerability/december-2026-security-releases
  */
 const parts = process.versions.node.split(".").map((s) => Number(s));
 const major = parts[0];

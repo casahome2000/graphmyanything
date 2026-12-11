@@ -49,7 +49,7 @@ describe("track bulk input", () => {
     });
     expect(parsed.success).toBe(false);
     if (!parsed.success) {
-      expect(parsed.error.message).toMatch(String(TRACK_MAX_POINTS_PER_CALL));
+      expect(parsed.error.message).toContain(TRACK_MAX_POINTS_ERROR);
     }
   });
 

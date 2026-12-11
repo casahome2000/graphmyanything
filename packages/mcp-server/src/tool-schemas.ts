@@ -4,6 +4,8 @@ import {
   METRIC_NAME_MAX_ERROR,
   METRIC_NAME_MAX_LEN,
   TRACK_BULK_TEXT_MAX_CHARS,
+  TRACK_BULK_TEXT_MAX_ERROR,
+  TRACK_MAX_POINTS_ERROR,
   TRACK_MAX_POINTS_PER_CALL,
 } from "./lib/input-limits.js";
 
@@ -33,10 +35,16 @@ export const trackToolArgsSchema = z
           tags: z.record(z.string()).optional(),
         }),
       )
-      .max(TRACK_MAX_POINTS_PER_CALL)
+      .max(TRACK_MAX_POINTS_PER_CALL, { message: TRACK_MAX_POINTS_ERROR })
       .optional(),
-    points_csv: z.string().max(TRACK_BULK_TEXT_MAX_CHARS).optional(),
-    points_json: z.string().max(TRACK_BULK_TEXT_MAX_CHARS).optional(),
+    points_csv: z
+      .string()
+      .max(TRACK_BULK_TEXT_MAX_CHARS, { message: TRACK_BULK_TEXT_MAX_ERROR })
+      .optional(),
+    points_json: z
+      .string()
+      .max(TRACK_BULK_TEXT_MAX_CHARS, { message: TRACK_BULK_TEXT_MAX_ERROR })
+      .optional(),
     tags: z.record(z.string()).optional(),
   })
   .superRefine((data, ctx) => {
@@ -55,8 +63,8 @@ export const queryToolArgsSchema = z.object({
 
 const seriesItemSchema = z.object({
   name: metricNameSchema,
-  label: z.string().max(80).optional(),
-  color: z.string().max(32).optional(),
+  label: z.string().optional(),
+  color: z.string().optional(),
 });
 
 function multiMetricRefine(
@@ -101,8 +109,8 @@ export const chartToolArgsSchema = z
     labels: z.enum(["none", "last", "extremes", "all"]).optional(),
     align: z.enum(["calendar", "season"]).optional(),
     x: z.literal("day_of_year").optional(),
-    title: z.string().max(120).optional(),
-    y_label: z.string().max(48).optional(),
+    title: z.string().optional(),
+    y_label: z.string().optional(),
     width: z.number().int().min(160).max(2400).optional(),
     height: z.number().int().min(80).max(1600).optional(),
     color: z.string().optional(),
@@ -155,21 +163,21 @@ export const trackToolInputSchema = {
         tags: z.record(z.string()).optional(),
       }),
     )
-    .max(TRACK_MAX_POINTS_PER_CALL)
+    .max(TRACK_MAX_POINTS_PER_CALL, { message: TRACK_MAX_POINTS_ERROR })
     .optional()
     .describe(
       `All points in one call (max ${TRACK_MAX_POINTS_PER_CALL}); split larger backfills across multiple track calls.`,
     ),
   points_csv: z
     .string()
-    .max(TRACK_BULK_TEXT_MAX_CHARS)
+    .max(TRACK_BULK_TEXT_MAX_CHARS, { message: TRACK_BULK_TEXT_MAX_ERROR })
     .optional()
     .describe(
       `CSV with header ts,value[,tag cols]; max ${TRACK_MAX_POINTS_PER_CALL} data rows. One of points[]/csv/json only.`,
     ),
   points_json: z
     .string()
-    .max(TRACK_BULK_TEXT_MAX_CHARS)
+    .max(TRACK_BULK_TEXT_MAX_CHARS, { message: TRACK_BULK_TEXT_MAX_ERROR })
     .optional()
     .describe(
       `JSON array string; max ${TRACK_MAX_POINTS_PER_CALL} objects. One of points[]/csv/json only.`,
