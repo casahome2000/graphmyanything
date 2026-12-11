@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.2.19 — 2026-12-11
+
+### Added
+- **`track` input bounds:** at most **10,000 points per call** (`points[]`, `points_csv` rows, or `points_json` objects), with a 2,000,000-character ceiling on `points_csv` / `points_json` text and a 256-character limit on metric names. Larger backfills should be split across multiple `track` calls; errors say so.
+
+### Changed
+- **CI:** workflows now require a patched Node.js (22.24.0 / 24.24.0 / 26.15.0 or newer) before building or publishing.
+- **Dependencies:** `cross-spawn` refreshed to 7.1.2 in the MCP server lockfile.
+- **Tests:** terminal-routing test is portable across macOS and Linux; the facts-alignment test skips cleanly when the optional benchmark dependencies are not installed.
+
 ## 0.2.18 — 2026-12-07
 
 ### Fixed
