@@ -35,7 +35,7 @@ Manual / latest from npm:
 npx -y graphmyanything-mcp@latest
 ```
 
-**Pin a version (optional):** `npx -y graphmyanything-mcp@<!-- fact:package.version -->0.2.18<!-- /fact -->`
+**Pin a version (optional):** `npx -y graphmyanything-mcp@<!-- fact:package.version -->0.2.19<!-- /fact -->`
 
 Requires Node.js **22.13+** (built-in `node:sqlite`, no native compile step). Metrics persist at `~/.graphmyanything/metrics.db` (override with `GRAPHMYANYTHING_DB_PATH`). Charts are written beside the DB (`<db-dir>/charts/`) when the DB path is custom, or override with `GRAPHMYANYTHING_CHARTS_DIR`; default `~/.graphmyanything/charts/`.
 
@@ -114,7 +114,7 @@ See [hosted API](https://github.com/casahome2000/graphmyanything/blob/master/doc
 }
 ```
 
-`setup` writes `"graphmyanything-mcp@latest"` as the npx package arg. Pin a specific version only if you need reproducibility (optional): `"graphmyanything-mcp@<!-- fact:package.version -->0.2.18<!-- /fact -->"` as the second arg.
+`setup` writes `"graphmyanything-mcp@latest"` as the npx package arg. Pin a specific version only if you need reproducibility (optional): `"graphmyanything-mcp@<!-- fact:package.version -->0.2.19<!-- /fact -->"` as the second arg.
 
 ## Claude Desktop
 

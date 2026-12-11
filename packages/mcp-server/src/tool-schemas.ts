@@ -1,9 +1,22 @@
 import { z } from "zod";
 import { CHART_TYPES, RANGE_DESCRIBE } from "./lib/chart-guide.js";
+import {
+  METRIC_NAME_MAX_ERROR,
+  METRIC_NAME_MAX_LEN,
+  TRACK_BULK_TEXT_MAX_CHARS,
+  TRACK_BULK_TEXT_MAX_ERROR,
+  TRACK_MAX_POINTS_ERROR,
+  TRACK_MAX_POINTS_PER_CALL,
+} from "./lib/input-limits.js";
 
 const chartTypeZodEnum = z.enum(
   CHART_TYPES as unknown as [string, ...string[]],
 );
+
+const metricNameSchema = z
+  .string()
+  .min(1)
+  .max(METRIC_NAME_MAX_LEN, { message: METRIC_NAME_MAX_ERROR });
 import {
   refineTrackBulkInput,
   type RawTrackArgs,
@@ -12,7 +25,7 @@ import {
 /** Zod shapes shared by MCP registration and schema validation tests. */
 export const trackToolArgsSchema = z
   .object({
-    metric: z.string(),
+    metric: metricNameSchema,
     value: z.number().optional(),
     points: z
       .array(
@@ -22,9 +35,16 @@ export const trackToolArgsSchema = z
           tags: z.record(z.string()).optional(),
         }),
       )
+      .max(TRACK_MAX_POINTS_PER_CALL, { message: TRACK_MAX_POINTS_ERROR })
       .optional(),
-    points_csv: z.string().optional(),
-    points_json: z.string().optional(),
+    points_csv: z
+      .string()
+      .max(TRACK_BULK_TEXT_MAX_CHARS, { message: TRACK_BULK_TEXT_MAX_ERROR })
+      .optional(),
+    points_json: z
+      .string()
+      .max(TRACK_BULK_TEXT_MAX_CHARS, { message: TRACK_BULK_TEXT_MAX_ERROR })
+      .optional(),
     tags: z.record(z.string()).optional(),
   })
   .superRefine((data, ctx) => {
@@ -34,7 +54,7 @@ export const trackToolArgsSchema = z
   });
 
 export const queryToolArgsSchema = z.object({
-  metric: z.string(),
+  metric: metricNameSchema,
   range: z.string().optional(),
   token_budget: z.number().optional(),
   points: z.union([z.number().min(0), z.literal("auto")]).optional(),
@@ -42,7 +62,7 @@ export const queryToolArgsSchema = z.object({
 });
 
 const seriesItemSchema = z.object({
-  name: z.string(),
+  name: metricNameSchema,
   label: z.string().optional(),
   color: z.string().optional(),
 });
@@ -70,8 +90,8 @@ function multiMetricRefine(
 
 export const insightToolArgsSchema = z
   .object({
-    metric: z.string().optional(),
-    metrics: z.array(z.string()).min(2).max(5).optional(),
+    metric: metricNameSchema.optional(),
+    metrics: z.array(metricNameSchema).min(2).max(5).optional(),
     series: z.array(seriesItemSchema).min(2).max(5).optional(),
     range: z.string().optional(),
   })
@@ -79,8 +99,8 @@ export const insightToolArgsSchema = z
 
 export const chartToolArgsSchema = z
   .object({
-    metric: z.string().optional(),
-    metrics: z.array(z.string()).min(2).max(5).optional(),
+    metric: metricNameSchema.optional(),
+    metrics: z.array(metricNameSchema).min(2).max(5).optional(),
     series: z.array(seriesItemSchema).min(2).max(5).optional(),
     metric_labels: z.record(z.string()).optional(),
     range: z.string().optional(),
@@ -104,7 +124,7 @@ export const FORGET_TOOL_DESCRIPTION =
   "Delete stored points by ts, from/to range, or whole metric (irreversible). Whole metric needs all:true and confirm:true.";
 
 export const forgetToolArgsSchema = z.object({
-  metric: z.string(),
+  metric: metricNameSchema,
   ts: z.number().optional(),
   from: z.number().optional(),
   to: z.number().optional(),
@@ -130,7 +150,7 @@ export const GMA_TOOL_ARG_SCHEMAS: Record<string, z.ZodTypeAny> = {
 export const METRIC_NAME_DESCRIBE = "Metric name (namespace.metric.unit).";
 
 export const trackToolInputSchema = {
-  metric: z.string().describe(METRIC_NAME_DESCRIBE),
+  metric: metricNameSchema.describe(METRIC_NAME_DESCRIBE),
   value: z
     .number()
     .optional()
@@ -143,19 +163,24 @@ export const trackToolInputSchema = {
         tags: z.record(z.string()).optional(),
       }),
     )
-    .optional()
-    .describe("All points in one call; do not batch across track calls."),
-  points_csv: z
-    .string()
+    .max(TRACK_MAX_POINTS_PER_CALL, { message: TRACK_MAX_POINTS_ERROR })
     .optional()
     .describe(
-      'CSV with header ts,value[,tag cols]; ts ISO-8601 or Unix. One of points[]/csv/json only.',
+      `All points in one call (max ${TRACK_MAX_POINTS_PER_CALL}); split larger backfills across multiple track calls.`,
+    ),
+  points_csv: z
+    .string()
+    .max(TRACK_BULK_TEXT_MAX_CHARS, { message: TRACK_BULK_TEXT_MAX_ERROR })
+    .optional()
+    .describe(
+      `CSV with header ts,value[,tag cols]; max ${TRACK_MAX_POINTS_PER_CALL} data rows. One of points[]/csv/json only.`,
     ),
   points_json: z
     .string()
+    .max(TRACK_BULK_TEXT_MAX_CHARS, { message: TRACK_BULK_TEXT_MAX_ERROR })
     .optional()
     .describe(
-      'JSON array string [{value, ts?, tags?}]. One of points[]/csv/json only.',
+      `JSON array string; max ${TRACK_MAX_POINTS_PER_CALL} objects. One of points[]/csv/json only.`,
     ),
   tags: z
     .record(z.string())
@@ -171,7 +196,7 @@ export const guideToolInputSchema = {
 };
 
 export const queryToolInputSchema = {
-  metric: z.string().describe(METRIC_NAME_DESCRIBE),
+  metric: metricNameSchema.describe(METRIC_NAME_DESCRIBE),
   range: z.string().optional().describe(RANGE_DESCRIBE),
   token_budget: z
     .number()
@@ -260,7 +285,7 @@ export const chartToolInputSchema = {
 };
 
 export const forgetToolInputSchema = {
-  metric: z.string().describe(METRIC_NAME_DESCRIBE),
+  metric: metricNameSchema.describe(METRIC_NAME_DESCRIBE),
   ts: z.number().optional().describe("Delete one point at Unix ts."),
   from: z.number().optional().describe("Range delete start (with to)."),
   to: z.number().optional().describe("Range delete end (with from)."),

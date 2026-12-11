@@ -1,3 +1,8 @@
+import {
+  TRACK_MAX_POINTS_ERROR,
+  TRACK_MAX_POINTS_PER_CALL,
+} from "./input-limits.js";
+
 export type TrackPointRow = {
   value: number;
   ts?: number;
@@ -86,7 +91,14 @@ export function parsePointsCsv(csv: string): TrackPointRow[] {
       tags: Object.keys(tags).length > 0 ? tags : undefined,
     });
   }
+  assertPointCount(rows.length, "points_csv");
   return rows;
+}
+
+function assertPointCount(count: number, source: string): void {
+  if (count > TRACK_MAX_POINTS_PER_CALL) {
+    throw new Error(`${source}: ${TRACK_MAX_POINTS_ERROR}`);
+  }
 }
 
 export function parsePointsJson(jsonText: string): TrackPointRow[] {
@@ -99,6 +111,7 @@ export function parsePointsJson(jsonText: string): TrackPointRow[] {
   if (!Array.isArray(parsed)) {
     throw new Error("points_json must be a JSON array of {value, ts?, tags?}");
   }
+  assertPointCount(parsed.length, "points_json");
   return parsed.map((row, i) => {
     if (typeof row !== "object" || row === null) {
       throw new Error(`points_json[${i}]: expected object`);
@@ -158,6 +171,9 @@ export function refineTrackBulkInput(
   }
   if (!hasValue && bulkCount === 0) {
     addIssue("Provide value or exactly one of points[], points_csv, points_json");
+  }
+  if ((data.points?.length ?? 0) > TRACK_MAX_POINTS_PER_CALL) {
+    addIssue(TRACK_MAX_POINTS_ERROR);
   }
 }
 
