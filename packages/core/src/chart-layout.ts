@@ -202,8 +202,19 @@ export function scaledYTickLabelOffsetY(H: number): number {
   return 4 * chartScaleY(H);
 }
 
-export function scaledLegendY(H: number): number {
-  return H - 22 * chartScaleY(H);
+/** Vertical space below the plot baseline reserved for X-axis tick labels. */
+export function xAxisLabelBandBelowBase(H: number, axisFont: number): number {
+  return 18 * chartScaleY(H) + axisFont + 4;
+}
+
+export function barSlotCenterPx(
+  plotLeft: number,
+  innerW: number,
+  slotIndex: number,
+  slotCount: number,
+): number {
+  const slotW = innerW / Math.max(1, slotCount);
+  return plotLeft + (slotIndex + 0.5) * slotW;
 }
 
 export function scaledLegendSwatchLen(W: number, H: number): number {
@@ -230,6 +241,30 @@ export function multiSeriesMinBottomPad(H: number): number {
   return 72 * chartScaleY(H);
 }
 
+/** Bottom padding for multi-series charts: X-axis labels + wrapped legend rows. */
+export function multiSeriesBottomPadForLegend(
+  W: number,
+  H: number,
+  legendRowCount: number,
+  axisFont: number,
+  legendFont: number,
+): number {
+  const sy = chartScaleY(H);
+  const u = chartUniformScale(W, H);
+  const margin = 8 * sy;
+  const xBand = xAxisLabelBandBelowBase(H, axisFont);
+  const legendGap = 8 * u;
+  const rowGap = scaledLegendRowGap(H);
+  const legendBand =
+    legendRowCount <= 0
+      ? 0
+      : (legendRowCount - 1) * rowGap + legendFont * 1.1;
+  return Math.max(
+    multiSeriesMinBottomPad(H),
+    margin + xBand + legendGap + legendBand,
+  );
+}
+
 export function estimateTextWidthPx(text: string, fontSize: number): number {
   return text.length * fontSize * 0.55;
 }
@@ -249,6 +284,11 @@ export type LegendLayoutItem = {
   color: string;
 };
 
+export type LegendLayoutResult = {
+  items: LegendLayoutItem[];
+  rowCount: number;
+};
+
 export function layoutLegendItems(
   items: LegendLayoutInput[],
   padL: number,
@@ -257,7 +297,7 @@ export function layoutLegendItems(
   W: number,
   H: number,
   fontSize: number,
-): LegendLayoutItem[] {
+): LegendLayoutResult {
   const swatchLen = scaledLegendSwatchLen(W, H);
   const textGap = scaledLegendTextGap(W, H);
   const itemGap = scaledLegendItemGap(W, H);
@@ -265,6 +305,7 @@ export function layoutLegendItems(
   const maxX = plotRight;
   let x = padL;
   let y = legendY;
+  let rowCount = items.length > 0 ? 1 : 0;
   const placed: LegendLayoutItem[] = [];
 
   for (const item of items) {
@@ -273,6 +314,7 @@ export function layoutLegendItems(
     if (x + itemWidth > maxX && x > padL) {
       x = padL;
       y += rowGap;
+      rowCount += 1;
     }
     placed.push({
       textX: x + swatchLen + textGap,
@@ -285,7 +327,18 @@ export function layoutLegendItems(
     });
     x += itemWidth;
   }
-  return placed;
+  return { items: placed, rowCount };
+}
+
+export function countLegendRows(
+  items: LegendLayoutInput[],
+  padL: number,
+  plotRight: number,
+  W: number,
+  H: number,
+  fontSize: number,
+): number {
+  return layoutLegendItems(items, padL, plotRight, 0, W, H, fontSize).rowCount;
 }
 
 export function scaledMarkerRadius(W: number, H: number): number {

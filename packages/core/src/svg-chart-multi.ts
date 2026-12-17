@@ -4,12 +4,14 @@ import {
   chartTypography,
   clampChartHeight,
   clampChartWidth,
+  chartUniformScale,
+  countLegendRows,
   estimateTextWidthPx,
   layoutLegendItems,
-  multiSeriesMinBottomPad,
+  multiSeriesBottomPadForLegend,
   resolveLeftGutter,
   scaledLegendSwatchStroke,
-  scaledLegendY,
+  xAxisLabelBandBelowBase,
   scaledTitleBottomY,
   scaledTitleY,
   scaledWordmarkY,
@@ -47,7 +49,6 @@ import {
   niceYAxisTicks,
   pickXAxisTicks,
   thinXTickCollisions,
-  usesDiscretePointXTicks,
   type PlacedValueLabel,
   type PlotBounds,
 } from "./svg-chart.js";
@@ -126,10 +127,28 @@ export function renderSvgMultiSeriesChart(
     hasYLabel: !!yLabelEl,
     yTickLabelWidthsPx: yTickWidths,
   });
+  const legendInputs = nonEmpty.map((s) => ({
+    label: seriesLegendText(s.label, !s.customLabel),
+    color: s.color,
+  }));
+  const legendRowCount = countLegendRows(
+    legendInputs,
+    leftGutter.padL,
+    W - padBase.r,
+    W,
+    H,
+    typo.legend,
+  );
   const pad = {
     ...padBase,
     l: leftGutter.padL,
-    b: Math.max(padBase.b, multiSeriesMinBottomPad(H)),
+    b: multiSeriesBottomPadForLegend(
+      W,
+      H,
+      legendRowCount,
+      typo.axis,
+      typo.legend,
+    ),
   };
   const innerW = W - pad.l - pad.r;
   const innerH = H - pad.t - pad.b;
@@ -157,9 +176,7 @@ export function renderSvgMultiSeriesChart(
     .join("\n  ");
 
   let xTicks = pickXAxisTicks(xMin, xMax, innerW);
-  if (!usesDiscretePointXTicks(nonEmpty[0]?.points, xTicks)) {
-    xTicks = thinXTickCollisions(xTicks, innerW, xMin, xMax, typo.axis);
-  }
+  xTicks = thinXTickCollisions(xTicks, innerW, xMin, xMax, typo.axis);
   const xAxisY = baseY.toFixed(2);
   const xBaseline = `<line x1="${pad.l}" y1="${xAxisY}" x2="${W - pad.r}" y2="${xAxisY}" stroke="${t.grid}"/>`;
   const xTickEls = xTicks
@@ -295,13 +312,12 @@ export function renderSvgMultiSeriesChart(
           .join("\n  ")
       : "";
 
-  const legendY = scaledLegendY(H);
+  const legendGap = 8 * chartUniformScale(W, H);
+  const legendY =
+    baseY + xAxisLabelBandBelowBase(H, typo.axis) + legendGap;
   const swatchStroke = scaledLegendSwatchStroke(W, H);
-  const legendItems = layoutLegendItems(
-    nonEmpty.map((s) => ({
-      label: seriesLegendText(s.label, !s.customLabel),
-      color: s.color,
-    })),
+  const { items: legendItems } = layoutLegendItems(
+    legendInputs,
     pad.l,
     W - pad.r,
     legendY,

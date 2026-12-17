@@ -1,9 +1,11 @@
+import { bucketPointsForBarChart } from "./bar-chart-buckets.js";
 import type { DataPoint } from "./lttb.js";
 import {
   chartPaddingFor,
   chartTypography,
   clampChartHeight,
   clampChartWidth,
+  barSlotCenterPx,
   estimateTextWidthPx,
   resolveLeftGutter,
   scaledTitleBottomY,
@@ -235,16 +237,65 @@ function pickYearlyXTicks(
   return uniq;
 }
 
-export function usesDiscretePointXTicks(
-  points: DataPoint[] | undefined,
-  xTicks: number[],
+export function usesBarSlotXAxis(
+  type: ChartType,
+  barSlotCount: number,
 ): boolean {
-  return (
-    !!points &&
-    points.length > 0 &&
-    points.length <= 12 &&
-    xTicks.length === points.length
-  );
+  return type === "bar" && barSlotCount > 0 && barSlotCount <= 12;
+}
+
+/** Drop bar slot labels that would overlap at the rendered font size. */
+export function thinBarSlotXLabelIndices(
+  slotCount: number,
+  labelForIndex: (index: number) => string,
+  plotLeft: number,
+  innerW: number,
+  axisFont: number,
+): number[] {
+  if (slotCount <= 0) return [];
+  if (slotCount === 1) return [0];
+  const gap = Math.max(6, 8 * (axisFont / 10));
+  const center = (i: number) => barSlotCenterPx(plotLeft, innerW, i, slotCount);
+  const halfW = (i: number) => estimateTextWidthPx(labelForIndex(i), axisFont) / 2;
+
+  const out: number[] = [0];
+  for (let i = 1; i < slotCount - 1; i++) {
+    const prev = out[out.length - 1]!;
+    if (center(i) - halfW(i) >= center(prev) + halfW(prev) + gap) {
+      out.push(i);
+    }
+  }
+  const last = slotCount - 1;
+  const prev = out[out.length - 1]!;
+  if (
+    last !== prev &&
+    center(last) - halfW(last) >= center(prev) + halfW(prev) + gap
+  ) {
+    out.push(last);
+  }
+  return out;
+}
+
+export function barXLabelBoxesOverlap(
+  indices: number[],
+  labelForIndex: (index: number) => string,
+  plotLeft: number,
+  innerW: number,
+  slotCount: number,
+  labelY: number,
+  axisFont: number,
+): boolean {
+  const boxes = indices.map((idx) => {
+    const x = barSlotCenterPx(plotLeft, innerW, idx, slotCount);
+    const text = labelForIndex(idx);
+    return labelBoxForText(x, labelY, "middle", text, axisFont);
+  });
+  for (let i = 0; i < boxes.length; i++) {
+    for (let j = i + 1; j < boxes.length; j++) {
+      if (boxesOverlap(boxes[i]!, boxes[j]!)) return true;
+    }
+  }
+  return false;
 }
 
 export function thinXTickCollisions(
@@ -676,17 +727,46 @@ export function renderSvgChart(
         })
         .join("\n  ");
 
-  let xTicks = pickXAxisTicks(xMin, xMax, innerW, points);
-  if (!usesDiscretePointXTicks(points, xTicks)) {
-    xTicks = thinXTickCollisions(xTicks, innerW, xMin, xMax, typo.axis);
-  }
+  const barPointsForAxis =
+    type === "bar"
+      ? bucketPointsForBarChart(
+          [...points].sort((a, b) => a.ts - b.ts),
+        )
+      : [];
+  const barSlotCount = barPointsForAxis.length;
   const xAxisY = baseY.toFixed(2);
+  const xLabelY = scaledXTickLabelY(baseY, H);
   const xBaseline = skipAxes
     ? ""
     : `<line x1="${pad.l}" y1="${xAxisY}" x2="${W - pad.r}" y2="${xAxisY}" stroke="${t.grid}"/>`;
-  const xTickEls = skipAxes
-    ? ""
-    : xTicks
+  let xTickEls = "";
+  if (!skipAxes) {
+    if (usesBarSlotXAxis(type, barSlotCount)) {
+      const labelForIndex = (idx: number) => {
+        const ts = barPointsForAxis[idx]!.ts;
+        return options.xAxis === "season"
+          ? formatSeasonAxisTick(ts)
+          : formatXAxisTick(ts, spanSec);
+      };
+      const slotIndices = thinBarSlotXLabelIndices(
+        barSlotCount,
+        labelForIndex,
+        pad.l,
+        innerW,
+        typo.axis,
+      );
+      xTickEls = slotIndices
+        .map((idx) => {
+          const x = barSlotCenterPx(pad.l, innerW, idx, barSlotCount);
+          const label = labelForIndex(idx);
+          return `<line x1="${x.toFixed(2)}" y1="${xAxisY}" x2="${x.toFixed(2)}" y2="${scaledXTickMarkY(baseY, H).toFixed(2)}" stroke="${t.text}" opacity="0.45"/>
+  <text x="${x.toFixed(2)}" y="${xLabelY.toFixed(2)}" text-anchor="middle" fill="${t.text}" font-size="${typo.axis}" font-family="ui-monospace,monospace">${escapeXml(label)}</text>`;
+        })
+        .join("\n  ");
+    } else {
+      let xTicks = pickXAxisTicks(xMin, xMax, innerW, points);
+      xTicks = thinXTickCollisions(xTicks, innerW, xMin, xMax, typo.axis);
+      xTickEls = xTicks
         .map((tickTs, i) => {
           const x = scaleX(tickTs);
           const anchor =
@@ -696,9 +776,11 @@ export function renderSvgChart(
               ? formatSeasonAxisTick(tickTs)
               : formatXAxisTick(tickTs, spanSec);
           return `<line x1="${x.toFixed(2)}" y1="${xAxisY}" x2="${x.toFixed(2)}" y2="${scaledXTickMarkY(baseY, H).toFixed(2)}" stroke="${t.text}" opacity="0.45"/>
-  <text x="${x.toFixed(2)}" y="${scaledXTickLabelY(baseY, H).toFixed(2)}" text-anchor="${anchor}" fill="${t.text}" font-size="${typo.axis}" font-family="ui-monospace,monospace">${escapeXml(label)}</text>`;
+  <text x="${x.toFixed(2)}" y="${xLabelY.toFixed(2)}" text-anchor="${anchor}" fill="${t.text}" font-size="${typo.axis}" font-family="ui-monospace,monospace">${escapeXml(label)}</text>`;
         })
         .join("\n  ");
+    }
+  }
 
   const usePointMarkers =
     !minimal && chartTypeUsesCartesianPointMarkers(type);
