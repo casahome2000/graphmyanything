@@ -146,6 +146,50 @@ export function scaledYAxisTitleX(padL: number, W: number, H: number): number {
   return padL - 44 * chartUniformScale(W, H);
 }
 
+export type LeftGutterLayout = {
+  padL: number;
+  yTickAnchorX: number;
+  yLabelX: number | null;
+};
+
+/** Extra left inset so Y tick labels and optional rotated Y title clear the viewBox edge. */
+export function resolveLeftGutter(
+  W: number,
+  H: number,
+  basePadL: number,
+  options: {
+    hasYLabel: boolean;
+    yTickLabelWidthsPx: number[];
+  },
+): LeftGutterLayout {
+  const typo = chartTypography(W, H);
+  const u = chartUniformScale(W, H);
+  const tickInset = 6;
+  const viewEdge = 8 * u;
+  const gapLabelToTicks = 12 * u;
+  const maxTickW = Math.max(0, ...options.yTickLabelWidthsPx);
+  const yTitleW = options.hasYLabel ? typo.yAxisTitle : 0;
+
+  const needed =
+    viewEdge +
+    yTitleW +
+    (options.hasYLabel ? gapLabelToTicks : 0) +
+    maxTickW +
+    tickInset +
+    4;
+  const padL = Math.max(basePadL, needed);
+  const yTickAnchorX = padL - tickInset;
+
+  const yLabelX = options.hasYLabel
+    ? Math.max(
+        viewEdge + yTitleW * 0.5,
+        yTickAnchorX - maxTickW - gapLabelToTicks - yTitleW * 0.5,
+      )
+    : null;
+
+  return { padL, yTickAnchorX, yLabelX };
+}
+
 export function scaledXTickLabelY(baseY: number, H: number): number {
   return baseY + 18 * chartScaleY(H);
 }

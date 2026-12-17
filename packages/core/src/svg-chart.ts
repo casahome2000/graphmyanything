@@ -4,6 +4,8 @@ import {
   chartTypography,
   clampChartHeight,
   clampChartWidth,
+  estimateTextWidthPx,
+  resolveLeftGutter,
   scaledTitleBottomY,
   scaledTitleY,
   scaledWordmarkY,
@@ -233,14 +235,28 @@ function pickYearlyXTicks(
   return uniq;
 }
 
+export function usesDiscretePointXTicks(
+  points: DataPoint[] | undefined,
+  xTicks: number[],
+): boolean {
+  return (
+    !!points &&
+    points.length > 0 &&
+    points.length <= 12 &&
+    xTicks.length === points.length
+  );
+}
+
 export function thinXTickCollisions(
   ticks: number[],
   innerW: number,
   xMin: number,
   xMax: number,
+  axisFont = 10,
+  maxTicks = 8,
 ): number[] {
   if (ticks.length <= 2) return ticks;
-  const minPx = Math.max(56, approxTextWidth("Sep '26", 10));
+  const minPx = Math.max(56, approxTextWidth("Sep '26", axisFont));
   const scaleX = (ts: number) => ((ts - xMin) / (xMax - xMin || 1)) * innerW;
   const out: number[] = [ticks[0]!];
   for (let i = 1; i < ticks.length - 1; i++) {
@@ -252,7 +268,7 @@ export function thinXTickCollisions(
   if (ticks[ticks.length - 1] !== out[out.length - 1]) {
     out.push(ticks[ticks.length - 1]!);
   }
-  return out.slice(0, 8);
+  return out.slice(0, maxTicks);
 }
 
 export function pickXAxisTicks(
@@ -520,9 +536,7 @@ export function renderSvgChart(
   const showWordmark = options.wordmark ?? true;
   const W = clampChartWidth(options.width);
   const H = clampChartHeight(options.height);
-  const pad = chartPaddingFor(W, H, type);
-  const innerW = W - pad.l - pad.r;
-  const innerH = H - pad.t - pad.b;
+  const padBase = chartPaddingFor(W, H, type);
   const t = CHART_THEMES[theme];
   const customStroke = sanitizeHexColor(options.color);
   const stroke = customStroke ?? t.stroke;
@@ -552,12 +566,25 @@ export function renderSvgChart(
   const spanSec = xMax - xMin;
   const { y0, y1, ticks: yTicks } = niceYAxisTicks(yMin, yMax, 5);
 
+  const yLabelEl = chartYLabelText(options.yLabel);
+  const yTickWidths = yTicks.map((v) =>
+    estimateTextWidthPx(formatNumber(v), typo.axis),
+  );
+  const leftGutter = resolveLeftGutter(W, H, padBase.l, {
+    hasYLabel: !!yLabelEl,
+    yTickLabelWidthsPx: yTickWidths,
+  });
+  const pad = { ...padBase, l: leftGutter.padL };
+  const innerW = W - pad.l - pad.r;
+  const innerH = H - pad.t - pad.b;
+
   const scaleX = (ts: number) =>
     pad.l + ((ts - xMin) / (xMax - xMin || 1)) * innerW;
   const scaleY = (v: number) =>
     pad.t + innerH - ((v - y0) / (y1 - y0 || 1)) * innerH;
 
   const baseY = pad.t + innerH;
+  const yTickAnchorX = leftGutter.yTickAnchorX;
 
   const markerR = scaledMarkerRadius(W, H);
   const markerHitR = scaledMarkerHitRadius(W, H);
@@ -632,8 +659,8 @@ export function renderSvgChart(
   const minimal = chartTypeUsesMinimalAxes(type);
   const skipAxes = chartTypeSkipsCartesian(type) || minimal;
 
-  const yLabelX = scaledYAxisTitleX(pad.l, W, H);
-  const yLabelEl = chartYLabelText(options.yLabel);
+  const yLabelX =
+    leftGutter.yLabelX ?? scaledYAxisTitleX(pad.l, W, H);
   const yLabelSvg = yLabelEl
     ? `<text x="${yLabelX}" y="${pad.t + innerH / 2}" text-anchor="middle" fill="${t.text}" font-size="${typo.yAxisTitle}" font-family="system-ui,sans-serif" transform="rotate(-90 ${yLabelX} ${pad.t + innerH / 2})">${yLabelEl}</text>`
     : "";
@@ -645,12 +672,14 @@ export function renderSvgChart(
         .map((v) => {
           const y = scaleY(v);
           return `<line x1="${pad.l}" y1="${y.toFixed(2)}" x2="${W - pad.r}" y2="${y.toFixed(2)}" stroke="${t.grid}"/>
-  <text x="${pad.l - 6}" y="${(y + yTickDy).toFixed(2)}" text-anchor="end" fill="${t.text}" font-size="${typo.axis}" font-family="ui-monospace,monospace">${formatNumber(v)}</text>`;
+  <text x="${yTickAnchorX.toFixed(2)}" y="${(y + yTickDy).toFixed(2)}" text-anchor="end" fill="${t.text}" font-size="${typo.axis}" font-family="ui-monospace,monospace">${formatNumber(v)}</text>`;
         })
         .join("\n  ");
 
   let xTicks = pickXAxisTicks(xMin, xMax, innerW, points);
-  xTicks = thinXTickCollisions(xTicks, innerW, xMin, xMax);
+  if (!usesDiscretePointXTicks(points, xTicks)) {
+    xTicks = thinXTickCollisions(xTicks, innerW, xMin, xMax, typo.axis);
+  }
   const xAxisY = baseY.toFixed(2);
   const xBaseline = skipAxes
     ? ""

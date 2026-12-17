@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   chartTypography,
   chartUniformScale,
+  estimateTextWidthPx,
 } from "../src/vendor/core/chart-layout.js";
 import type { DataPoint } from "../src/lib/lttb.js";
 import {
@@ -157,6 +158,72 @@ describe("proportional SVG typography", () => {
       (s) => s > typo.axis,
     );
     expect(valueSizes.some((s) => s >= typo.valueLabel - 0.5)).toBe(true);
+  });
+
+  it("12-bar chart at 1200×560 keeps bars inside plot and all X labels", () => {
+    const start = Date.UTC(2024, 0, 1) / 1000;
+    const pts = Array.from({ length: 12 }, (_, i) => ({
+      ts: start + i * 30 * 86_400,
+      value: i === 0 ? 0 : 1000 * (i + 1),
+    }));
+    const w = 1200;
+    const h = 560;
+    const svg = renderSvgChart("m", pts, "bar", "dark", "none", {
+      width: w,
+      height: h,
+    });
+    const plotLeft = Number(
+      svg.match(
+        /<line x1="([\d.]+)" y1="[\d.]+" x2="[\d.]+" y2="[\d.]+" stroke="rgba/,
+      )?.[1],
+    );
+    const barXs = [...svg.matchAll(/<rect x="([\d.]+)"[^>]*width="([\d.]+)"/g)]
+      .filter((m) => Number(m[2]) > 10)
+      .map((m) => Number(m[1]));
+    expect(barXs.length).toBe(12);
+    expect(Math.min(...barXs)).toBeGreaterThanOrEqual(plotLeft - 0.5);
+    const xTickCount = [
+      ...svg.matchAll(
+        /<line x1="([\d.]+)" y1="([\d.]+)" x2="\1" y2="[\d.]+" stroke="[^"]*" opacity="0.45"/g,
+      ),
+    ].length;
+    expect(xTickCount).toBe(12);
+  });
+
+  it("5-series 1200×560 yLabel clears Y ticks and viewBox edge", () => {
+    const start = Date.UTC(2024, 0, 1) / 1000;
+    const w = 1200;
+    const h = 560;
+    const typo = chartTypography(w, h);
+    const series = Array.from({ length: 5 }, (_, si) => ({
+      label: `S${si}`,
+      color: "#3b82f6",
+      customLabel: true,
+      points: Array.from({ length: 40 }, (_, i) => ({
+        ts: start + i * 86_400 + si * 7 * 86_400,
+        value: (si + 1) * 80_000 + i * 2000,
+      })),
+    }));
+    const svg = renderSvgMultiSeriesChart(
+      "Stars",
+      series,
+      "line",
+      "dark",
+      "none",
+      { width: w, height: h, yLabel: "GitHub stars" },
+    );
+    const yLabelX = Number(svg.match(/rotate\(-90 ([\d.]+)/)?.[1]);
+    const tickAnchor = Number(
+      svg.match(
+        /<text x="([\d.]+)"[^>]*text-anchor="end"[^>]*font-family="ui-monospace,monospace"/,
+      )?.[1],
+    );
+    const maxTickW = estimateTextWidthPx("300.0k", typo.axis);
+    const viewEdge = 8 * typo.uniform;
+    expect(yLabelX).toBeGreaterThanOrEqual(viewEdge);
+    expect(tickAnchor - maxTickW).toBeGreaterThanOrEqual(
+      yLabelX + typo.yAxisTitle * 0.45,
+    );
   });
 
   for (const type of ["bar", "histogram", "gauge", "kpi"] as const) {

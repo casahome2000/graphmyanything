@@ -4,8 +4,10 @@ import {
   chartTypography,
   clampChartHeight,
   clampChartWidth,
+  estimateTextWidthPx,
   layoutLegendItems,
   multiSeriesMinBottomPad,
+  resolveLeftGutter,
   scaledLegendSwatchStroke,
   scaledLegendY,
   scaledTitleBottomY,
@@ -45,6 +47,7 @@ import {
   niceYAxisTicks,
   pickXAxisTicks,
   thinXTickCollisions,
+  usesDiscretePointXTicks,
   type PlacedValueLabel,
   type PlotBounds,
 } from "./svg-chart.js";
@@ -85,9 +88,6 @@ export function renderSvgMultiSeriesChart(
   const H = clampChartHeight(options.height);
   const plotType = normalizeMultiChartType(type, series.filter((s) => s.points.length > 0).length);
   const padBase = chartPaddingFor(W, H, plotType);
-  const pad = { ...padBase, b: Math.max(padBase.b, multiSeriesMinBottomPad(H)) };
-  const innerW = W - pad.l - pad.r;
-  const innerH = H - pad.t - pad.b;
   const t = CHART_THEMES[theme];
   const titleFill = theme === "dark" ? "#f4f4f7" : "#1a1a1a";
   const typo = chartTypography(W, H);
@@ -118,14 +118,31 @@ export function renderSvgMultiSeriesChart(
   const yMax = Math.max(...allVals);
   const { y0, y1, ticks: yTicks } = niceYAxisTicks(yMin, yMax, 5);
 
+  const yLabelEl = chartYLabelText(options.yLabel);
+  const yTickWidths = yTicks.map((v) =>
+    estimateTextWidthPx(formatNumber(v), typo.axis),
+  );
+  const leftGutter = resolveLeftGutter(W, H, padBase.l, {
+    hasYLabel: !!yLabelEl,
+    yTickLabelWidthsPx: yTickWidths,
+  });
+  const pad = {
+    ...padBase,
+    l: leftGutter.padL,
+    b: Math.max(padBase.b, multiSeriesMinBottomPad(H)),
+  };
+  const innerW = W - pad.l - pad.r;
+  const innerH = H - pad.t - pad.b;
+
   const scaleX = (ts: number) =>
     pad.l + ((ts - xMin) / (xMax - xMin || 1)) * innerW;
   const scaleY = (v: number) =>
     pad.t + innerH - ((v - y0) / (y1 - y0 || 1)) * innerH;
   const baseY = pad.t + innerH;
+  const yTickAnchorX = leftGutter.yTickAnchorX;
 
-  const yLabelX = scaledYAxisTitleX(pad.l, W, H);
-  const yLabelEl = chartYLabelText(options.yLabel);
+  const yLabelX =
+    leftGutter.yLabelX ?? scaledYAxisTitleX(pad.l, W, H);
   const yLabelSvg = yLabelEl
     ? `<text x="${yLabelX}" y="${pad.t + innerH / 2}" text-anchor="middle" fill="${t.text}" font-size="${typo.yAxisTitle}" font-family="system-ui,sans-serif" transform="rotate(-90 ${yLabelX} ${pad.t + innerH / 2})">${yLabelEl}</text>`
     : "";
@@ -135,12 +152,14 @@ export function renderSvgMultiSeriesChart(
     .map((v) => {
       const y = scaleY(v);
       return `<line x1="${pad.l}" y1="${y.toFixed(2)}" x2="${W - pad.r}" y2="${y.toFixed(2)}" stroke="${t.grid}"/>
-  <text x="${pad.l - 6}" y="${(y + yTickDy).toFixed(2)}" text-anchor="end" fill="${t.text}" font-size="${typo.axis}" font-family="ui-monospace,monospace">${formatNumber(v)}</text>`;
+  <text x="${yTickAnchorX.toFixed(2)}" y="${(y + yTickDy).toFixed(2)}" text-anchor="end" fill="${t.text}" font-size="${typo.axis}" font-family="ui-monospace,monospace">${formatNumber(v)}</text>`;
     })
     .join("\n  ");
 
   let xTicks = pickXAxisTicks(xMin, xMax, innerW);
-  xTicks = thinXTickCollisions(xTicks, innerW, xMin, xMax);
+  if (!usesDiscretePointXTicks(nonEmpty[0]?.points, xTicks)) {
+    xTicks = thinXTickCollisions(xTicks, innerW, xMin, xMax, typo.axis);
+  }
   const xAxisY = baseY.toFixed(2);
   const xBaseline = `<line x1="${pad.l}" y1="${xAxisY}" x2="${W - pad.r}" y2="${xAxisY}" stroke="${t.grid}"/>`;
   const xTickEls = xTicks

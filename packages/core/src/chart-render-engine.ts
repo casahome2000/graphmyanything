@@ -59,6 +59,17 @@ function toXY(
   }));
 }
 
+/** Center of bar slot `slotIndex` in `[0, slotCount)` using equal bands in the plot. */
+export function barSlotCenterX(
+  scales: PlotScales,
+  slotIndex: number,
+  slotCount: number,
+): number {
+  const plotLeft = scales.scaleX(scales.xMin);
+  const slotW = scales.innerW / Math.max(1, slotCount);
+  return plotLeft + (slotIndex + 0.5) * slotW;
+}
+
 function limitPoints(points: DataPoint[], max: number): DataPoint[] {
   if (points.length <= max) return [...points].sort((a, b) => a.ts - b.ts);
   return bucketPointsForBarChart(points).slice(0, max);
@@ -82,8 +93,8 @@ export function renderCartesianSeries(
       const barPoints = bucketPointsForBarChart(sorted);
       const barW = Math.max(2, scales.innerW / Math.max(1, barPoints.length) - 1);
       return barPoints
-        .map((p) => {
-          const x = scaleX(p.ts) - barW / 2;
+        .map((p, i) => {
+          const x = barSlotCenterX(scales, i, barPoints.length) - barW / 2;
           const y = scaleY(p.value);
           const h = baseY - y;
           const tip = formatMarkerTooltip(p.ts, p.value, scales.spanSec);
@@ -180,7 +191,7 @@ export function renderCartesianSeries(
         const yTop = scaleY(running + Math.max(0, delta));
         const yBot = scaleY(running + Math.min(0, delta));
         const h = Math.abs(yBot - yTop) || 2;
-        const x = scaleX(p.ts) - barW / 2;
+        const x = barSlotCenterX(scales, i, pts.length) - barW / 2;
         const y = Math.min(yTop, yBot);
         const fill = delta >= 0 ? "#22c55e" : "#f87171";
         const tip = `${formatMarkerTooltip(p.ts, delta, scales.spanSec)} (Δ)`;
@@ -218,7 +229,7 @@ export function renderMultiSeriesPlot(
     let svg = "";
     for (let slot = 0; slot < nSlots; slot++) {
       const bucketIdx = grid.indices[slot]!;
-      const xCenter = scales.scaleX(grid.tsAtIndex(bucketIdx));
+      const xCenter = barSlotCenterX(scales, slot, nSlots);
       let stackBase = scales.baseY;
       for (let si = 0; si < nSeries; si++) {
         const val = grid.values[si]![slot];
