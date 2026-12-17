@@ -147,7 +147,7 @@ Storage is **local truth for what was recorded**, not a live mirror of third-par
 Use **`schedule`** when the user wants a metric to **update every day without running your own cron or Python poller**.
 
 1. **`action: "test"`** — verify extraction (`source_type: "http"` with JSONata or regex on `source_config`, or a preset below).
-2. **`action: "create"`** — same `source_type` / `source_config`, plus `metric`. Optional `run_now: true` for an immediate data point.
+2. **`action: "create"`** — same `source_type` / `source_config`, plus `metric` (≤200 chars). Polls once immediately by default; use `run_now: false` to skip the first run.
 3. **`list`**, **`run`**, **`pause`** / **`resume`**, **`delete`** — manage existing schedules by `id`.
 
 | `source_type` | `source_config` |

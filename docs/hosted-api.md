@@ -191,7 +191,7 @@ Free **max** is **1** daily schedule; **Pro** (**$9/mo**) **max** is **100**.
 
 ### `POST /schedules`
 
-**Body:** `{ "metric", "source_type", "source_config", "secret?", "cadence?": "daily", "run_now?": boolean }`
+**Body:** `{ "metric", "source_type", "source_config", "secret?", "cadence?": "daily", "run_now?": boolean }` — polls **once immediately after create** unless `run_now` is `false`.
 
 **Response 201:** `{ "schedule", "initial_run?" }`
 

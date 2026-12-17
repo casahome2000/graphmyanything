@@ -6,7 +6,7 @@ export const SCHEDULE_GUIDE_RESOURCE = `# GraphMyAnything — daily auto-update 
 ## Workflow (custom HTTP / webpages)
 1. **Test extraction:** \`schedule\` with \`action: "test"\`, \`source_type: "http"\`, and \`source_config\` (\`url\` https-only, optional \`method\`/\`headers\`/\`body\`, plus \`extract\`).
 2. Confirm \`ok: true\` and the numeric \`value\` matches what you want on the chart.
-3. **Create:** \`action: "create"\` with the same \`source_type\`, \`source_config\`, and \`metric\` (namespace.metric.unit). Optional \`run_now: true\` for an immediate point.
+3. **Create:** \`action: "create"\` with the same \`source_type\`, \`source_config\`, and \`metric\` (namespace.metric.unit, max 200 chars). **Runs once immediately by default**; pass \`run_now: false\` to skip the first poll.
 
 Use \`{{secret}}\` in header values; pass \`secret\` once at create/test — it is encrypted server-side and never echoed back.
 

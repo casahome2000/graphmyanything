@@ -1,6 +1,10 @@
 import { z } from "zod";
 import type { HostedClient } from "../hosted/client.js";
 import {
+  SCHEDULE_METRIC_MAX_ERROR,
+  SCHEDULE_METRIC_MAX_LEN,
+} from "../lib/input-limits.js";
+import {
   formatScheduleApiError,
   sanitizeSchedulePayload,
   throwScheduleRequiresHosted,
@@ -20,32 +24,42 @@ const httpExtractSchema = z.discriminatedUnion("type", [
   }),
 ]);
 
-const httpSourceConfigSchema = z.object({
-  url: z
-    .string()
-    .url()
-    .refine((u) => u.startsWith("https://"), { message: "url must be https://" }),
-  method: z.enum(["GET", "POST"]).optional(),
-  headers: z.record(z.string()).optional(),
-  body: z.string().optional(),
-  extract: httpExtractSchema,
-});
+const GITHUB_REPO_PATTERN = /^[A-Za-z0-9._-]+\/[A-Za-z0-9._-]+$/;
 
-const githubRepoSourceConfigSchema = z.object({
-  repo: z
-    .string()
-    .regex(/^[^/]+\/[^/]+$/, { message: 'repo must be "owner/name"' }),
-  field: z.enum(["stars", "forks", "open_issues", "watchers"]),
-});
+const httpSourceConfigSchema = z
+  .object({
+    url: z
+      .string()
+      .url()
+      .refine((u) => u.startsWith("https://"), { message: "url must be https://" }),
+    method: z.enum(["GET", "POST"]).optional(),
+    headers: z.record(z.string()).optional(),
+    body: z.string().optional(),
+    extract: httpExtractSchema,
+  })
+  .strict();
 
-const npmSourceConfigSchema = z.object({
-  package: z.string().min(1),
-});
+const githubRepoSourceConfigSchema = z
+  .object({
+    repo: z.string().regex(GITHUB_REPO_PATTERN, {
+      message: 'repo must match "owner/name" (letters, digits, ., _, -)',
+    }),
+    field: z.enum(["stars", "forks", "open_issues", "watchers"]),
+  })
+  .strict();
 
-const pypiSourceConfigSchema = z.object({
-  package: z.string().min(1),
-  field: z.enum(["last_day", "last_week", "last_month"]).optional(),
-});
+const npmSourceConfigSchema = z
+  .object({
+    package: z.string().min(1),
+  })
+  .strict();
+
+const pypiSourceConfigSchema = z
+  .object({
+    package: z.string().min(1),
+    field: z.enum(["last_day", "last_week", "last_month"]).optional(),
+  })
+  .strict();
 
 const scheduleMutateBaseSchema = z.object({
   metric: z.string().min(1).optional(),
@@ -93,11 +107,18 @@ export const scheduleToolArgsSchema = z
       return;
     }
 
-  if (action === "create" && !data.metric?.trim()) {
-      ctx.addIssue({
-        code: z.ZodIssueCode.custom,
-        message: 'action "create" requires metric',
-      });
+    if (action === "create") {
+      if (!data.metric?.trim()) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: 'action "create" requires metric',
+        });
+      } else if (data.metric.length > SCHEDULE_METRIC_MAX_LEN) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: SCHEDULE_METRIC_MAX_ERROR,
+        });
+      }
     }
 
     const st = data.source_type;

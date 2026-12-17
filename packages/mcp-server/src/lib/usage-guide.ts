@@ -24,7 +24,7 @@ export const USAGE_GUIDE_RESOURCE = `# GraphMyAnything — when to keep, store, 
 
 ## Daily schedules (hosted)
 - \`schedule\` runs **managed daily pollers** that append numbers to a metric — no agent cron scripts. **Hosted only** (not local-only).
-- **Custom APIs / pages:** \`action: "test"\` with \`source_type: "http"\` + JSONata or regex \`extract\`, then \`action: "create"\` with the same config and \`metric\`.
+- **Custom APIs / pages:** \`action: "test"\` with \`source_type: "http"\` + JSONata or regex \`extract\`, then \`action: "create"\` with the same config and \`metric\` (≤200 chars; runs once immediately unless \`run_now: false\`).
 - **Presets:** \`github_repo\`, \`npm_downloads\`, \`pypi_downloads\` (\`guide\` topic \`schedule\` for shapes).
 - **Limits:** Free = **1** daily schedule; Pro (**$9/mo**) = **100**. Optional \`secret\` for \`{{secret}}\` in headers — never echoed back.
 

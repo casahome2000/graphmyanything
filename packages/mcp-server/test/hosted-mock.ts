@@ -176,7 +176,10 @@ export function createMockHostedApi(
 
       const publicSchedule = (s: MockSchedule) => {
         const { secret: _s, ...rest } = s;
-        return rest;
+        return {
+          ...rest,
+          has_secret: Boolean(s.secret),
+        };
       };
 
       if (req.method === "GET" && path === "/api/v1/schedules") {
@@ -217,7 +220,10 @@ export function createMockHostedApi(
           run_now?: boolean;
         };
         if (schedules.length >= scheduleMax) {
-          return send(403, { error: "plan_schedule_limit" });
+          return send(403, {
+            error: "Daily schedule limit reached for your plan.",
+            code: "plan_schedule_limit",
+          });
         }
         const id = `sch_${schedules.length + 1}`;
         const row: MockSchedule = {
@@ -232,7 +238,8 @@ export function createMockHostedApi(
         schedules.push(row);
         return send(201, {
           schedule: publicSchedule(row),
-          initial_run: body.run_now ? { ok: true, value: 42 } : undefined,
+          initial_run:
+            body.run_now === false ? undefined : { ok: true, value: 42 },
         });
       }
 

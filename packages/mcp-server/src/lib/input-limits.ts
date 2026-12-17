@@ -14,4 +14,9 @@ export const TRACK_BULK_TEXT_MAX_ERROR = `points_csv / points_json must be at mo
 /** Metric names are stored as-is; keep bounded for tool payloads. */
 export const METRIC_NAME_MAX_LEN = 256;
 
+/** Hosted schedule `metric` field (matches web API). */
+export const SCHEDULE_METRIC_MAX_LEN = 200;
+
+export const SCHEDULE_METRIC_MAX_ERROR = `metric must be at most ${SCHEDULE_METRIC_MAX_LEN} characters for schedules.`;
+
 export const METRIC_NAME_MAX_ERROR = `metric must be at most ${METRIC_NAME_MAX_LEN} characters.`;

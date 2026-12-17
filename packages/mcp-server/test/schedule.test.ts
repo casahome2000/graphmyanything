@@ -3,12 +3,84 @@ import os from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { openDatabase } from "../src/db.js";
-import { HostedClient } from "../src/hosted/client.js";
+import { HostedApiError, HostedClient } from "../src/hosted/client.js";
 import { scheduleToolArgsSchema } from "../src/tools/schedule.js";
 import { resetRuntimeResolveCacheForTests } from "../src/lib/runtime-resolve.js";
 import { runSchedule, type ToolRuntime } from "../src/tools/runtime.js";
-import { sanitizeSchedulePayload } from "../src/lib/schedule-hosted.js";
+import {
+  formatScheduleApiError,
+  isPlanScheduleLimitError,
+  redactScheduleHeaderValue,
+  sanitizeSchedulePayload,
+} from "../src/lib/schedule-hosted.js";
 import { createMockHostedApi } from "./hosted-mock.js";
+
+describe("schedule sanitization and errors", () => {
+  it("preserves has_secret while stripping secret fields", () => {
+    const out = sanitizeSchedulePayload({
+      schedule: {
+        id: "s1",
+        has_secret: true,
+        secret_stored: "nope",
+        source_config: { url: "https://x" },
+      },
+      secret: "gma_abc123secret",
+    });
+    expect((out as { schedule: { has_secret: boolean } }).schedule.has_secret).toBe(
+      true,
+    );
+    expect(out).not.toHaveProperty("secret");
+    expect(JSON.stringify(out)).not.toContain("secret_stored");
+  });
+
+  it("redacts literal tokens in source_config.headers", () => {
+    const out = sanitizeSchedulePayload({
+      schedules: [
+        {
+          source_config: {
+            url: "https://api.example.com",
+            headers: {
+              Authorization: "Bearer gma_live_token_abc",
+              "X-Custom": "ok-value",
+              "X-Api-Key": "plain-key",
+              "Placeholder-Auth": "Bearer {{secret}}",
+            },
+          },
+        },
+      ],
+    }) as {
+      schedules: {
+        source_config: { headers: Record<string, string> };
+      }[];
+    };
+    const headers = out.schedules[0].source_config.headers;
+    expect(headers.Authorization).toBe("[redacted]");
+    expect(headers["X-Api-Key"]).toBe("[redacted]");
+    expect(headers["X-Custom"]).toBe("ok-value");
+    expect(headers["Placeholder-Auth"]).toBe("Bearer {{secret}}");
+  });
+
+  it("redactScheduleHeaderValue keeps {{secret}} placeholders", () => {
+    expect(redactScheduleHeaderValue("Authorization", "{{secret}}")).toBe(
+      "{{secret}}",
+    );
+    expect(redactScheduleHeaderValue("Authorization", "Bearer {{secret}}")).toBe(
+      "Bearer {{secret}}",
+    );
+    expect(redactScheduleHeaderValue("Authorization", "Bearer x")).toBe(
+      "[redacted]",
+    );
+  });
+
+  it("detects plan_schedule_limit by code", () => {
+    const err = new HostedApiError("limit", 403, {
+      error: "Daily schedule limit reached for your plan.",
+      code: "plan_schedule_limit",
+    });
+    expect(isPlanScheduleLimitError(err)).toBe(true);
+    expect(formatScheduleApiError(err)).toMatch(/Free: 1 schedule/);
+  });
+});
 
 describe("schedule tool", () => {
   let baseUrl: string;
@@ -70,6 +142,36 @@ describe("schedule tool", () => {
     expect(runNoId.success).toBe(false);
   });
 
+  it("rejects unknown source_config keys", () => {
+    const parsed = scheduleToolArgsSchema.safeParse({
+      action: "test",
+      source_type: "npm_downloads",
+      source_config: { package: "lodash", extra: true },
+    });
+    expect(parsed.success).toBe(false);
+    expect(parsed.error?.issues[0]?.message).toMatch(/unrecognized/i);
+  });
+
+  it("rejects invalid github_repo pattern and long metric", () => {
+    expect(
+      scheduleToolArgsSchema.safeParse({
+        action: "create",
+        metric: "m",
+        source_type: "github_repo",
+        source_config: { repo: "bad repo/name", field: "stars" },
+      }).success,
+    ).toBe(false);
+
+    expect(
+      scheduleToolArgsSchema.safeParse({
+        action: "create",
+        metric: "a".repeat(201),
+        source_type: "npm_downloads",
+        source_config: { package: "lodash" },
+      }).success,
+    ).toBe(false);
+  });
+
   it("rejects local-only mode with clear message", async () => {
     process.env.GRAPHMYANYTHING_MODE = "local";
     delete process.env.GRAPHMYANYTHING_API_KEY;
@@ -92,12 +194,36 @@ describe("schedule tool", () => {
       source_config: httpConfig,
       secret: "gma_super_secret_token",
     });
-    const out = sanitizeSchedulePayload(raw);
-    expect(out.ok).toBe(true);
-    expect(out.value).toBe(42);
-    expect(JSON.stringify(out)).not.toContain("gma_super_secret_token");
-    expect(out).not.toHaveProperty("secret");
-    expect(out).not.toHaveProperty("secret_echo");
+    expect(raw.ok).toBe(true);
+    expect(raw.value).toBe(42);
+    expect(JSON.stringify(raw)).not.toContain("gma_super_secret_token");
+    expect(raw).not.toHaveProperty("secret");
+    expect(raw).not.toHaveProperty("secret_echo");
+    rt.db.close();
+  });
+
+  it("npm_downloads and pypi_downloads presets validate and create", async () => {
+    const rt = hostedRt();
+    const npm = await runSchedule(rt, {
+      action: "create",
+      metric: "npm.downloads.lodash",
+      source_type: "npm_downloads",
+      source_config: { package: "lodash" },
+      run_now: false,
+    });
+    expect((npm.schedule as { source_type: string }).source_type).toBe(
+      "npm_downloads",
+    );
+    expect(npm.initial_run).toBeUndefined();
+
+    const pypi = await runSchedule(rt, {
+      action: "create",
+      metric: "pypi.downloads.requests",
+      source_type: "pypi_downloads",
+      source_config: { package: "requests", field: "last_week" },
+    });
+    expect((pypi.schedule as { id: string }).id).toMatch(/^sch_/);
+    expect(pypi.initial_run).toEqual({ ok: true, value: 42 });
     rt.db.close();
   });
 
@@ -108,9 +234,12 @@ describe("schedule tool", () => {
       metric: "github.stars.demo",
       source_type: "github_repo",
       source_config: { repo: "octo/repo", field: "stars" },
-      run_now: true,
     });
-    const schedule = created.schedule as { id: string; enabled: boolean };
+    const schedule = created.schedule as {
+      id: string;
+      enabled: boolean;
+      has_secret?: boolean;
+    };
     expect(schedule.id).toMatch(/^sch_/);
     expect(created.initial_run).toEqual({ ok: true, value: 42 });
 
@@ -136,7 +265,7 @@ describe("schedule tool", () => {
     rt.db.close();
   });
 
-  it("surfaces plan_schedule_limit on create", async () => {
+  it("surfaces plan_schedule_limit on create (code field)", async () => {
     const mock = await createMockHostedApi({
       points: [],
       schedules: [
@@ -167,6 +296,37 @@ describe("schedule tool", () => {
         source_config: { package: "lodash" },
       }),
     ).rejects.toThrow(/schedule limit|Free: 1/i);
+    rt.db.close();
+    await mock.close();
+  });
+
+  it("list redacts literal Authorization headers on schedules", async () => {
+    const mock = await createMockHostedApi({ points: [], schedules: [] });
+    const rt: ToolRuntime = {
+      mode: "hosted",
+      db: openDatabase(dbPath),
+      client: new HostedClient({
+        apiKey: "gma_test_key",
+        baseUrl: mock.baseUrl,
+      }),
+    };
+    await runSchedule(rt, {
+      action: "create",
+      metric: "api.metric",
+      source_type: "http",
+      source_config: {
+        url: "https://api.example.com/v",
+        extract: { type: "jsonata", expression: "n" },
+        headers: { Authorization: "Bearer literal-token-xyz" },
+      },
+      secret: "stored",
+      run_now: false,
+    });
+    const listed = await runSchedule(rt, { action: "list" });
+    const sched = (listed.schedules as { source_config: { headers: Record<string, string> } }[])[0];
+    expect(sched.source_config.headers.Authorization).toBe("[redacted]");
+    const row = (listed.schedules as { has_secret?: boolean }[])[0];
+    expect(row.has_secret).toBe(true);
     rt.db.close();
     await mock.close();
   });

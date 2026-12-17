@@ -31,7 +31,7 @@ export const GMA_CHART_ANNOTATIONS: ToolAnnotations = {
 
 export const GMA_SCHEDULE_ANNOTATIONS: ToolAnnotations = {
   readOnlyHint: false,
-  destructiveHint: false,
+  destructiveHint: true,
   idempotentHint: false,
   openWorldHint: true,
 };
