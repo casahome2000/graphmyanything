@@ -14,6 +14,8 @@ import {
 } from "./chart-markers.js";
 import type { ChartType } from "./chart-types.js";
 import type { DataPoint } from "./lttb.js";
+import type { ChartTypography } from "./chart-layout.js";
+import { chartScaleY } from "./chart-layout.js";
 import {
   CHART_THEMES,
   escapeXml,
@@ -31,6 +33,9 @@ export type PlotScales = {
   xMin: number;
   xMax: number;
   spanSec: number;
+  W?: number;
+  H?: number;
+  typography?: ChartTypography;
 };
 
 export type SeriesColor = {
@@ -155,7 +160,10 @@ export function renderCartesianSeries(
           const w = Math.max(2, scaleVal(p.value) - x0);
           const tip = formatMarkerTooltip(p.ts, p.value, scales.spanSec);
           const bar = `<rect x="${x0.toFixed(2)}" y="${y.toFixed(2)}" width="${w.toFixed(2)}" height="${(rowH - 3).toFixed(2)}" fill="${stroke}" opacity="0.85"/>`;
-          const label = `<text x="${(x0 + w + 4).toFixed(2)}" y="${(y + rowH / 2).toFixed(2)}" fill="${stroke}" font-size="9" font-family="ui-monospace,monospace" dominant-baseline="middle" pointer-events="none">${formatNumber(p.value)}</text>`;
+          const hbarFont =
+        scales.typography?.horizontalBarValue ??
+        Math.max(7, 9 * chartScaleY(scales.H ?? 320));
+      const label = `<text x="${(x0 + w + 4).toFixed(2)}" y="${(y + rowH / 2).toFixed(2)}" fill="${stroke}" font-size="${hbarFont}" font-family="ui-monospace,monospace" dominant-baseline="middle" pointer-events="none">${formatNumber(p.value)}</text>`;
           return `${wrapGmaMarker(tip, bar)}\n  ${label}`;
         })
         .join("\n  ");
@@ -302,6 +310,8 @@ export function renderHistogramSvg(
   baseY: number,
   innerW: number,
   innerH: number,
+  axisFont = 8,
+  H = 320,
 ): string {
   const bins = histogramBins(points);
   if (bins.length === 0) return "";
@@ -314,7 +324,8 @@ export function renderHistogramSvg(
       const y = baseY - h;
       const tip = `${formatNumber(b.lo)}–${formatNumber(b.hi)} · count ${b.count}`;
       const bar = `<rect x="${x.toFixed(2)}" y="${y.toFixed(2)}" width="${Math.max(2, barW).toFixed(2)}" height="${h.toFixed(2)}" fill="${stroke}" opacity="0.85"/>`;
-      const axis = `<text x="${(x + barW / 2).toFixed(2)}" y="${(baseY + 14).toFixed(2)}" text-anchor="middle" fill="#888" font-size="8" font-family="ui-monospace,monospace" pointer-events="none">${formatNumber(b.lo)}</text>`;
+      const axisY = baseY + 14 * chartScaleY(H);
+      const axis = `<text x="${(x + barW / 2).toFixed(2)}" y="${axisY.toFixed(2)}" text-anchor="middle" fill="#888" font-size="${axisFont}" font-family="ui-monospace,monospace" pointer-events="none">${formatNumber(b.lo)}</text>`;
       return `${wrapGmaMarker(tip, bar)}\n  ${axis}`;
     })
     .join("\n  ");
@@ -397,6 +408,7 @@ export function renderKpiSvg(
   W: number,
   H: number,
   spark: string,
+  typo?: ChartTypography,
 ): string {
   const t = CHART_THEMES[theme];
   const sorted = [...points].sort((a, b) => a.ts - b.ts);
@@ -405,10 +417,14 @@ export function renderKpiSvg(
   const delta = latest - first;
   const pct = first !== 0 ? (delta / Math.abs(first)) * 100 : 0;
   const sign = delta >= 0 ? "+" : "";
-  return `<text x="${W / 2}" y="${H * 0.38}" text-anchor="middle" fill="${theme === "dark" ? "#f4f4f7" : "#1a1a1a"}" font-size="${Math.max(28, H / 5)}" font-weight="700" font-family="system-ui,sans-serif">${formatNumber(latest)}</text>
-  <text x="${W / 2}" y="${H * 0.55}" text-anchor="middle" fill="${t.text}" font-size="14" font-family="system-ui,sans-serif">${sign}${formatNumber(delta)} (${sign}${pct.toFixed(1)}%)</text>
+  const kpiValue = typo?.kpiValue ?? Math.max(28, H / 5);
+  const kpiDelta = typo?.kpiDelta ?? 14;
+  const kpiTitle = typo?.kpiTitle ?? 12;
+  const kpiTitleY = 24 * chartScaleY(H);
+  return `<text x="${W / 2}" y="${H * 0.38}" text-anchor="middle" fill="${theme === "dark" ? "#f4f4f7" : "#1a1a1a"}" font-size="${kpiValue}" font-weight="700" font-family="system-ui,sans-serif">${formatNumber(latest)}</text>
+  <text x="${W / 2}" y="${H * 0.55}" text-anchor="middle" fill="${t.text}" font-size="${kpiDelta}" font-family="system-ui,sans-serif">${sign}${formatNumber(delta)} (${sign}${pct.toFixed(1)}%)</text>
   ${spark}
-  <text x="${W / 2}" y="24" text-anchor="middle" fill="${t.text}" font-size="12" font-family="system-ui,sans-serif">${escapeXml(title)}</text>`;
+  <text x="${W / 2}" y="${kpiTitleY}" text-anchor="middle" fill="${t.text}" font-size="${kpiTitle}" font-family="system-ui,sans-serif">${escapeXml(title)}</text>`;
 }
 
 export function renderGaugeSvg(
@@ -416,6 +432,7 @@ export function renderGaugeSvg(
   theme: ChartTheme,
   W: number,
   H: number,
+  typo?: ChartTypography,
   target?: number,
 ): string {
   const t = CHART_THEMES[theme];
@@ -431,7 +448,7 @@ export function renderGaugeSvg(
   const ny = cy - r * Math.sin(Math.PI - ang);
   return `<path d="M ${cx - r} ${cy} A ${r} ${r} 0 0 1 ${cx + r} ${cy}" fill="none" stroke="${t.grid}" stroke-width="10" stroke-linecap="round"/>
   <line x1="${cx}" y1="${cy}" x2="${nx.toFixed(2)}" y2="${ny.toFixed(2)}" stroke="${t.stroke}" stroke-width="4" stroke-linecap="round"/>
-  <text x="${cx}" y="${cy - r - 12}" text-anchor="middle" fill="${theme === "dark" ? "#f4f4f7" : "#1a1a1a"}" font-size="22" font-weight="600" font-family="ui-monospace,monospace">${formatNumber(latest)}</text>`;
+  <text x="${cx}" y="${(cy - r - 12 * chartScaleY(H)).toFixed(2)}" text-anchor="middle" fill="${theme === "dark" ? "#f4f4f7" : "#1a1a1a"}" font-size="${typo?.gaugeValue ?? 22}" font-weight="600" font-family="ui-monospace,monospace">${formatNumber(latest)}</text>`;
 }
 
 export function renderBulletSvg(

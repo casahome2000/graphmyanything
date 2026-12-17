@@ -1,11 +1,18 @@
 import type { DataPoint } from "./lttb.js";
 import {
   chartPaddingFor,
+  chartTypography,
   clampChartHeight,
   clampChartWidth,
-  scaledAxisFont,
   scaledTitleBottomY,
-  scaledTitleFont,
+  scaledTitleY,
+  scaledWordmarkY,
+  scaledXTickLabelY,
+  scaledXTickMarkY,
+  scaledYAxisTitleX,
+  scaledYTickLabelOffsetY,
+  scaledMarkerHitRadius,
+  scaledMarkerRadius,
 } from "./chart-layout.js";
 import { colorFillTint, sanitizeHexColor } from "./chart-colors.js";
 import {
@@ -43,14 +50,14 @@ export const CHART_THEMES: Record<
   dark: {
     bg: "#0d0d12",
     grid: "rgba(255,255,255,0.08)",
-    text: "#a8a8b8",
+    text: "#b4b4c6",
     stroke: "#8b5cf6",
     fill: "rgba(139,92,246,0.25)",
   },
   light: {
     bg: "#fafafa",
     grid: "rgba(0,0,0,0.08)",
-    text: "#444",
+    text: "#3a3a3a",
     stroke: "#7c3aed",
     fill: "rgba(124,58,237,0.2)",
   },
@@ -73,7 +80,8 @@ const MS_MONTHS = [
 
 const SEC_DAY = 86_400;
 const SEC_YEAR = 365 * SEC_DAY;
-const LABEL_FONT_SIZE = 9;
+/** Baseline value-label size at 640×320; prefer chartTypography().valueLabel when rendering. */
+export const BASE_VALUE_LABEL_FONT = 9;
 export const TITLE_BOTTOM_Y = 30;
 
 export function formatMetricLabel(metric: string): string {
@@ -431,8 +439,8 @@ function boxInsidePlot(box: LabelBox, plot: PlotBounds): boolean {
   );
 }
 
-function boxClearsTitle(box: LabelBox): boolean {
-  return box.y0 >= TITLE_BOTTOM_Y;
+function boxClearsTitle(box: LabelBox, titleBottomY: number): boolean {
+  return box.y0 >= titleBottomY;
 }
 
 export function layoutValueLabels(
@@ -442,6 +450,8 @@ export function layoutValueLabels(
   scaleY: (v: number) => number,
   markerIndices: number[],
   plot: PlotBounds,
+  labelFontSize: number = BASE_VALUE_LABEL_FONT,
+  titleBottomY: number = TITLE_BOTTOM_Y,
 ): PlacedValueLabel[] {
   const indices = valueLabelIndicesForMode(points, mode);
   const markers = markerIndices.map((i) => {
@@ -459,9 +469,9 @@ export function layoutValueLabels(
     let chosen: PlacedValueLabel | null = null;
 
     for (const c of cands) {
-      const box = labelBoxForText(c.x, c.y, c.anchor, text, LABEL_FONT_SIZE);
+      const box = labelBoxForText(c.x, c.y, c.anchor, text, labelFontSize);
       if (!boxInsidePlot(box, plot)) continue;
-      if (!boxClearsTitle(box)) continue;
+      if (!boxClearsTitle(box, titleBottomY)) continue;
       let bad = false;
       for (const m of markers) {
         if (circleOverlapsBox(m.cx, m.cy, m.r, box)) {
@@ -518,14 +528,15 @@ export function renderSvgChart(
   const stroke = customStroke ?? t.stroke;
   const fill = customStroke ? colorFillTint(customStroke, "26") : t.fill;
   const titleFill = theme === "dark" ? "#f4f4f7" : "#1a1a1a";
+  const typo = chartTypography(W, H);
   const titleBottom = scaledTitleBottomY(H);
-  const titleFont = scaledTitleFont(H);
-  const axisFont = scaledAxisFont(H);
+  const titleY = scaledTitleY(H);
+  const wordmarkY = scaledWordmarkY(H);
 
   if (points.length === 0) {
     return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">
   <rect width="100%" height="100%" fill="${t.bg}"/>
-  <text x="${W / 2}" y="${H / 2}" text-anchor="middle" fill="${t.text}" font-family="system-ui,sans-serif" font-size="14">No data for ${escapeXml(metric)}</text>
+  <text x="${W / 2}" y="${H / 2}" text-anchor="middle" fill="${t.text}" font-family="system-ui,sans-serif" font-size="${typo.emptyState}">No data for ${escapeXml(metric)}</text>
 </svg>`;
   }
 
@@ -548,6 +559,9 @@ export function renderSvgChart(
 
   const baseY = pad.t + innerH;
 
+  const markerR = scaledMarkerRadius(W, H);
+  const markerHitR = scaledMarkerHitRadius(W, H);
+
   const plotScales: PlotScales = {
     scaleX,
     scaleY,
@@ -557,6 +571,9 @@ export function renderSvgChart(
     xMin,
     xMax,
     spanSec,
+    W,
+    H,
+    typography: typo,
   };
 
   const plotType =
@@ -568,7 +585,16 @@ export function renderSvgChart(
 
   let series = "";
   if (type === "histogram") {
-    series = renderHistogramSvg(points, stroke, pad.l, baseY, innerW, innerH);
+    series = renderHistogramSvg(
+      points,
+      stroke,
+      pad.l,
+      baseY,
+      innerW,
+      innerH,
+      typo.histogramAxis,
+      H,
+    );
   } else if (type === "boxplot") {
     series = renderBoxplotSvg(points, scaleX, scaleY, stroke, baseY, spanSec);
   } else if (type === "calendar_heatmap") {
@@ -588,9 +614,9 @@ export function renderSvgChart(
       fill,
       plotScales,
     );
-    series = renderKpiSvg(metric, points, theme, W, H, spark);
+    series = renderKpiSvg(metric, points, theme, W, H, spark, typo);
   } else if (type === "gauge") {
-    series = renderGaugeSvg(points, theme, W, H);
+    series = renderGaugeSvg(points, theme, W, H, typo);
   } else if (type === "bullet") {
     series = renderBulletSvg(points, theme, pad.l, baseY, innerW);
   } else {
@@ -606,18 +632,20 @@ export function renderSvgChart(
   const minimal = chartTypeUsesMinimalAxes(type);
   const skipAxes = chartTypeSkipsCartesian(type) || minimal;
 
+  const yLabelX = scaledYAxisTitleX(pad.l, W, H);
   const yLabelEl = chartYLabelText(options.yLabel);
   const yLabelSvg = yLabelEl
-    ? `<text x="${pad.l - 44}" y="${pad.t + innerH / 2}" text-anchor="middle" fill="${t.text}" font-size="10" font-family="system-ui,sans-serif" transform="rotate(-90 ${pad.l - 44} ${pad.t + innerH / 2})">${yLabelEl}</text>`
+    ? `<text x="${yLabelX}" y="${pad.t + innerH / 2}" text-anchor="middle" fill="${t.text}" font-size="${typo.yAxisTitle}" font-family="system-ui,sans-serif" transform="rotate(-90 ${yLabelX} ${pad.t + innerH / 2})">${yLabelEl}</text>`
     : "";
 
+  const yTickDy = scaledYTickLabelOffsetY(H);
   const yGrid = skipAxes
     ? ""
     : yTicks
         .map((v) => {
           const y = scaleY(v);
           return `<line x1="${pad.l}" y1="${y.toFixed(2)}" x2="${W - pad.r}" y2="${y.toFixed(2)}" stroke="${t.grid}"/>
-  <text x="${pad.l - 6}" y="${(y + 4).toFixed(2)}" text-anchor="end" fill="${t.text}" font-size="${axisFont}" font-family="ui-monospace,monospace">${formatNumber(v)}</text>`;
+  <text x="${pad.l - 6}" y="${(y + yTickDy).toFixed(2)}" text-anchor="end" fill="${t.text}" font-size="${typo.axis}" font-family="ui-monospace,monospace">${formatNumber(v)}</text>`;
         })
         .join("\n  ");
 
@@ -638,8 +666,8 @@ export function renderSvgChart(
             options.xAxis === "season"
               ? formatSeasonAxisTick(tickTs)
               : formatXAxisTick(tickTs, spanSec);
-          return `<line x1="${x.toFixed(2)}" y1="${xAxisY}" x2="${x.toFixed(2)}" y2="${(baseY + 5).toFixed(2)}" stroke="${t.text}" opacity="0.45"/>
-  <text x="${x.toFixed(2)}" y="${(baseY + 18).toFixed(2)}" text-anchor="${anchor}" fill="${t.text}" font-size="${axisFont}" font-family="ui-monospace,monospace">${escapeXml(label)}</text>`;
+          return `<line x1="${x.toFixed(2)}" y1="${xAxisY}" x2="${x.toFixed(2)}" y2="${scaledXTickMarkY(baseY, H).toFixed(2)}" stroke="${t.text}" opacity="0.45"/>
+  <text x="${x.toFixed(2)}" y="${scaledXTickLabelY(baseY, H).toFixed(2)}" text-anchor="${anchor}" fill="${t.text}" font-size="${typo.axis}" font-family="ui-monospace,monospace">${escapeXml(label)}</text>`;
         })
         .join("\n  ");
 
@@ -658,8 +686,8 @@ export function renderSvgChart(
           const tip = formatMarkerTooltip(p.ts, p.value, spanSec);
           const tipXml = escapeXml(tip);
           return `<g class="gma-marker" role="graphics-symbol" aria-label="${escapeXml(tip)}">
-  <circle class="gma-marker-hit" cx="${cx}" cy="${cy}" r="${MARKER_HIT_R}" fill="transparent" stroke="none"><title>${tipXml}</title></circle>
-  <circle cx="${cx}" cy="${cy}" r="${MARKER_R}" fill="${stroke}" stroke="${t.bg}" stroke-width="1.5" pointer-events="none"><title>${tipXml}</title></circle>
+  <circle class="gma-marker-hit" cx="${cx}" cy="${cy}" r="${markerHitR}" fill="transparent" stroke="none"><title>${tipXml}</title></circle>
+  <circle cx="${cx}" cy="${cy}" r="${markerR}" fill="${stroke}" stroke="${t.bg}" stroke-width="1.5" pointer-events="none"><title>${tipXml}</title></circle>
 </g>`;
         })
         .join("\n  ")
@@ -680,20 +708,22 @@ export function renderSvgChart(
         scaleY,
         markerIdx,
         plot,
+        typo.valueLabel,
+        titleBottom,
       );
   const valueLabels = valueLabelLayout
     .map(
       (lbl) =>
-        `<text x="${lbl.x.toFixed(2)}" y="${lbl.y.toFixed(2)}" text-anchor="${lbl.anchor}" fill="${titleFill}" font-size="${LABEL_FONT_SIZE}" font-family="ui-monospace,monospace" opacity="0.88">${lbl.text}</text>`,
+        `<text x="${lbl.x.toFixed(2)}" y="${lbl.y.toFixed(2)}" text-anchor="${lbl.anchor}" fill="${titleFill}" font-size="${typo.valueLabel}" font-family="ui-monospace,monospace" opacity="0.88">${lbl.text}</text>`,
     )
     .join("\n  ");
 
   const showTitle = type !== "kpi";
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">
   <rect width="100%" height="100%" fill="${t.bg}" rx="8"/>
-  ${showTitle ? `<text x="${pad.l}" y="${(22 * H) / 320}" fill="${titleFill}" font-family="system-ui,sans-serif" font-size="${titleFont}" font-weight="600">${options.rawTitle ? escapeXml(metric) : escapeXml(formatMetricLabel(metric))}</text>` : ""}
+  ${showTitle ? `<text x="${pad.l}" y="${titleY}" fill="${titleFill}" font-family="system-ui,sans-serif" font-size="${typo.title}" font-weight="600">${options.rawTitle ? escapeXml(metric) : escapeXml(formatMetricLabel(metric))}</text>` : ""}
   ${yLabelSvg}
-  ${showWordmark ? `<text x="${W - pad.r}" y="22" text-anchor="end" fill="${t.text}" font-size="11" font-family="system-ui,sans-serif">graphmyanything</text>` : ""}
+  ${showWordmark ? `<text x="${W - pad.r}" y="${wordmarkY}" text-anchor="end" fill="${t.text}" font-size="${typo.wordmark}" font-family="system-ui,sans-serif">graphmyanything</text>` : ""}
   ${yGrid}
   ${xBaseline}
   ${xTickEls}
@@ -714,17 +744,30 @@ export function parseMarkerCircles(svg: string): { cx: number; cy: number; r: nu
 }
 
 /** Value label text elements from SVG (excludes axis monospace at y>240 typically). */
+/** Value-label `<text>` nodes (monospace, high-contrast title fill, 0.88 opacity). */
 export function parseValueLabelBoxes(svg: string): LabelBox[] {
   const re =
-    /<text x="([\d.]+)" y="([\d.]+)" text-anchor="(start|middle|end)"[^>]*font-size="9"[^>]*>([^<]+)<\/text>/g;
+    /<text x="([\d.]+)" y="([\d.]+)" text-anchor="(start|middle|end)"[^>]*font-size="([\d.]+)"[^>]*opacity="0.88"[^>]*>([^<]+)<\/text>/g;
   const boxes: LabelBox[] = [];
   let m: RegExpExecArray | null;
   while ((m = re.exec(svg)) !== null) {
     const x = Number(m[1]);
     const y = Number(m[2]);
     const anchor = m[3] as TextAnchor;
-    const text = m[4];
-    boxes.push(labelBoxForText(x, y, anchor, text, LABEL_FONT_SIZE));
+    const fontSize = Number(m[4]);
+    const text = m[5];
+    boxes.push(labelBoxForText(x, y, anchor, text, fontSize));
   }
   return boxes;
+}
+
+/** Axis and legend label font sizes from rendered SVG. */
+export function parseChartLabelFontSizes(svg: string): number[] {
+  const re = /font-size="([\d.]+)"/g;
+  const sizes: number[] = [];
+  let m: RegExpExecArray | null;
+  while ((m = re.exec(svg)) !== null) {
+    sizes.push(Number(m[1]));
+  }
+  return sizes;
 }

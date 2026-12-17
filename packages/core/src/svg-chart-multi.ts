@@ -1,18 +1,27 @@
 import type { DataPoint } from "./lttb.js";
 import {
   chartPaddingFor,
+  chartTypography,
   clampChartHeight,
   clampChartWidth,
-  scaledAxisFont,
+  layoutLegendItems,
+  multiSeriesMinBottomPad,
+  scaledLegendSwatchStroke,
+  scaledLegendY,
   scaledTitleBottomY,
-  scaledTitleFont,
+  scaledTitleY,
+  scaledWordmarkY,
+  scaledXTickLabelY,
+  scaledXTickMarkY,
+  scaledYAxisTitleX,
+  scaledYTickLabelOffsetY,
+  scaledMarkerHitRadius,
+  scaledMarkerRadius,
 } from "./chart-layout.js";
 import { colorFillTint, sanitizeHexColor } from "./chart-colors.js";
 import {
   chartTypeSkipsValueLabels,
   chartTypeUsesCartesianPointMarkers,
-  MARKER_HIT_R,
-  MARKER_R,
 } from "./chart-markers.js";
 import { cumulativePoints } from "./chart-stats.js";
 import {
@@ -54,8 +63,6 @@ export type MultiChartRenderOptions = {
   colors?: string[];
 };
 
-const LABEL_FONT_SIZE = 9;
-
 export type ChartSeriesRenderInput = {
   label: string;
   color: string;
@@ -78,14 +85,17 @@ export function renderSvgMultiSeriesChart(
   const H = clampChartHeight(options.height);
   const plotType = normalizeMultiChartType(type, series.filter((s) => s.points.length > 0).length);
   const padBase = chartPaddingFor(W, H, plotType);
-  const pad = { ...padBase, b: Math.max(padBase.b, 72 * (H / 320)) };
+  const pad = { ...padBase, b: Math.max(padBase.b, multiSeriesMinBottomPad(H)) };
   const innerW = W - pad.l - pad.r;
   const innerH = H - pad.t - pad.b;
   const t = CHART_THEMES[theme];
   const titleFill = theme === "dark" ? "#f4f4f7" : "#1a1a1a";
+  const typo = chartTypography(W, H);
   const titleBottom = scaledTitleBottomY(H);
-  const titleFont = scaledTitleFont(H);
-  const axisFont = scaledAxisFont(H);
+  const titleY = scaledTitleY(H);
+  const wordmarkY = scaledWordmarkY(H);
+  const markerR = scaledMarkerRadius(W, H);
+  const markerHitR = scaledMarkerHitRadius(W, H);
 
   let nonEmpty = series.filter((s) => s.points.length > 0);
   nonEmpty = nonEmpty.map((s, i) => ({
@@ -95,7 +105,7 @@ export function renderSvgMultiSeriesChart(
   if (nonEmpty.length === 0) {
     return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">
   <rect width="100%" height="100%" fill="${t.bg}"/>
-  <text x="${W / 2}" y="${H / 2}" text-anchor="middle" fill="${t.text}" font-family="system-ui,sans-serif" font-size="14">No data for ${escapeXml(title)}</text>
+  <text x="${W / 2}" y="${H / 2}" text-anchor="middle" fill="${t.text}" font-family="system-ui,sans-serif" font-size="${typo.emptyState}">No data for ${escapeXml(title)}</text>
 </svg>`;
   }
 
@@ -114,16 +124,18 @@ export function renderSvgMultiSeriesChart(
     pad.t + innerH - ((v - y0) / (y1 - y0 || 1)) * innerH;
   const baseY = pad.t + innerH;
 
+  const yLabelX = scaledYAxisTitleX(pad.l, W, H);
   const yLabelEl = chartYLabelText(options.yLabel);
   const yLabelSvg = yLabelEl
-    ? `<text x="${pad.l - 44}" y="${pad.t + innerH / 2}" text-anchor="middle" fill="${t.text}" font-size="10" font-family="system-ui,sans-serif" transform="rotate(-90 ${pad.l - 44} ${pad.t + innerH / 2})">${yLabelEl}</text>`
+    ? `<text x="${yLabelX}" y="${pad.t + innerH / 2}" text-anchor="middle" fill="${t.text}" font-size="${typo.yAxisTitle}" font-family="system-ui,sans-serif" transform="rotate(-90 ${yLabelX} ${pad.t + innerH / 2})">${yLabelEl}</text>`
     : "";
 
+  const yTickDy = scaledYTickLabelOffsetY(H);
   const yGrid = yTicks
     .map((v) => {
       const y = scaleY(v);
       return `<line x1="${pad.l}" y1="${y.toFixed(2)}" x2="${W - pad.r}" y2="${y.toFixed(2)}" stroke="${t.grid}"/>
-  <text x="${pad.l - 6}" y="${(y + 4).toFixed(2)}" text-anchor="end" fill="${t.text}" font-size="10" font-family="ui-monospace,monospace">${formatNumber(v)}</text>`;
+  <text x="${pad.l - 6}" y="${(y + yTickDy).toFixed(2)}" text-anchor="end" fill="${t.text}" font-size="${typo.axis}" font-family="ui-monospace,monospace">${formatNumber(v)}</text>`;
     })
     .join("\n  ");
 
@@ -140,8 +152,8 @@ export function renderSvgMultiSeriesChart(
         xAxis === "season"
           ? formatSeasonAxisTick(tickTs)
           : formatXAxisTick(tickTs, spanSec);
-      return `<line x1="${x.toFixed(2)}" y1="${xAxisY}" x2="${x.toFixed(2)}" y2="${(baseY + 5).toFixed(2)}" stroke="${t.text}" opacity="0.45"/>
-  <text x="${x.toFixed(2)}" y="${(baseY + 18).toFixed(2)}" text-anchor="${anchor}" fill="${t.text}" font-size="10" font-family="ui-monospace,monospace">${escapeXml(label)}</text>`;
+      return `<line x1="${x.toFixed(2)}" y1="${xAxisY}" x2="${x.toFixed(2)}" y2="${scaledXTickMarkY(baseY, H).toFixed(2)}" stroke="${t.text}" opacity="0.45"/>
+  <text x="${x.toFixed(2)}" y="${scaledXTickLabelY(baseY, H).toFixed(2)}" text-anchor="${anchor}" fill="${t.text}" font-size="${typo.axis}" font-family="ui-monospace,monospace">${escapeXml(label)}</text>`;
     })
     .join("\n  ");
 
@@ -161,6 +173,9 @@ export function renderSvgMultiSeriesChart(
     xMin,
     xMax,
     spanSec,
+    W,
+    H,
+    typography: typo,
   };
 
   let seriesSvg = "";
@@ -228,8 +243,8 @@ export function renderSvgMultiSeriesChart(
               : `${s.label}: ${formatMarkerTooltip(p.ts, p.value, spanSec)}`;
           const tipXml = escapeXml(tip);
           return `<g class="gma-marker" role="graphics-symbol" aria-label="${escapeXml(tip)}">
-  <circle class="gma-marker-hit" cx="${cx}" cy="${cy}" r="${MARKER_HIT_R}" fill="transparent" stroke="none"><title>${tipXml}</title></circle>
-  <circle cx="${cx}" cy="${cy}" r="${MARKER_R}" fill="${stroke}" stroke="${t.bg}" stroke-width="1.5" pointer-events="none"><title>${tipXml}</title></circle>
+  <circle class="gma-marker-hit" cx="${cx}" cy="${cy}" r="${markerHitR}" fill="transparent" stroke="none"><title>${tipXml}</title></circle>
+  <circle cx="${cx}" cy="${cy}" r="${markerR}" fill="${stroke}" stroke="${t.bg}" stroke-width="1.5" pointer-events="none"><title>${tipXml}</title></circle>
 </g>`;
         }),
       );
@@ -243,6 +258,8 @@ export function renderSvgMultiSeriesChart(
             scaleY,
             markerIdx,
             plot,
+            typo.valueLabel,
+            titleBottom,
           ),
         );
       }
@@ -254,25 +271,38 @@ export function renderSvgMultiSeriesChart(
       ? allValueLabels
           .map(
             (lbl) =>
-              `<text x="${lbl.x.toFixed(2)}" y="${lbl.y.toFixed(2)}" text-anchor="${lbl.anchor}" fill="${titleFill}" font-size="${LABEL_FONT_SIZE}" font-family="ui-monospace,monospace" opacity="0.88">${lbl.text}</text>`,
+              `<text x="${lbl.x.toFixed(2)}" y="${lbl.y.toFixed(2)}" text-anchor="${lbl.anchor}" fill="${titleFill}" font-size="${typo.valueLabel}" font-family="ui-monospace,monospace" opacity="0.88">${lbl.text}</text>`,
           )
           .join("\n  ")
       : "";
 
-  const legendY = H - 22;
-  const legend = nonEmpty
-    .map((s, i) => {
-      const x = pad.l + i * 128;
-      return `<line x1="${x}" y1="${legendY}" x2="${x + 20}" y2="${legendY}" stroke="${s.color}" stroke-width="3"/>
-  <text x="${x + 26}" y="${legendY + 4}" fill="${t.text}" font-size="10" font-family="system-ui,sans-serif">${seriesLegendText(s.label, !s.customLabel)}</text>`;
-    })
+  const legendY = scaledLegendY(H);
+  const swatchStroke = scaledLegendSwatchStroke(W, H);
+  const legendItems = layoutLegendItems(
+    nonEmpty.map((s) => ({
+      label: seriesLegendText(s.label, !s.customLabel),
+      color: s.color,
+    })),
+    pad.l,
+    W - pad.r,
+    legendY,
+    W,
+    H,
+    typo.legend,
+  );
+  const legend = legendItems
+    .map(
+      (item) =>
+        `<line x1="${item.swatchX1}" y1="${item.swatchY}" x2="${item.swatchX2}" y2="${item.swatchY}" stroke="${item.color}" stroke-width="${swatchStroke}"/>
+  <text x="${item.textX}" y="${item.textY}" fill="${t.text}" font-size="${typo.legend}" font-family="system-ui,sans-serif">${item.label}</text>`,
+    )
     .join("\n  ");
 
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">
   <rect width="100%" height="100%" fill="${t.bg}" rx="8"/>
-  <text x="${pad.l}" y="${(22 * H) / 320}" fill="${titleFill}" font-family="system-ui,sans-serif" font-size="${titleFont}" font-weight="600">${escapeXml(title)}</text>
+  <text x="${pad.l}" y="${titleY}" fill="${titleFill}" font-family="system-ui,sans-serif" font-size="${typo.title}" font-weight="600">${escapeXml(title)}</text>
   ${yLabelSvg}
-  ${showWordmark ? `<text x="${W - pad.r}" y="22" text-anchor="end" fill="${t.text}" font-size="11" font-family="system-ui,sans-serif">graphmyanything</text>` : ""}
+  ${showWordmark ? `<text x="${W - pad.r}" y="${wordmarkY}" text-anchor="end" fill="${t.text}" font-size="${typo.wordmark}" font-family="system-ui,sans-serif">graphmyanything</text>` : ""}
   ${yGrid}
   ${xBaseline}
   ${xTickEls}
