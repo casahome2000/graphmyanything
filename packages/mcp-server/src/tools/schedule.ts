@@ -13,15 +13,19 @@ import { refreshToolRuntime } from "../lib/runtime-resolve.js";
 import type { ToolRuntime } from "./runtime.js";
 
 const httpExtractSchema = z.discriminatedUnion("type", [
-  z.object({
-    type: z.literal("jsonata"),
-    expression: z.string().min(1),
-  }),
-  z.object({
-    type: z.literal("regex"),
-    pattern: z.string().min(1),
-    group: z.number().int().optional(),
-  }),
+  z
+    .object({
+      type: z.literal("jsonata"),
+      expression: z.string().min(1),
+    })
+    .strict(),
+  z
+    .object({
+      type: z.literal("regex"),
+      pattern: z.string().min(1),
+      group: z.number().int().optional(),
+    })
+    .strict(),
 ]);
 
 const GITHUB_REPO_PATTERN = /^[A-Za-z0-9._-]+\/[A-Za-z0-9._-]+$/;

@@ -67,8 +67,17 @@ describe("schedule sanitization and errors", () => {
     expect(redactScheduleHeaderValue("Authorization", "Bearer {{secret}}")).toBe(
       "Bearer {{secret}}",
     );
+    expect(redactScheduleHeaderValue("X-Access-Token", "Token {{secret}}")).toBe(
+      "Token {{secret}}",
+    );
     expect(redactScheduleHeaderValue("Authorization", "Bearer x")).toBe(
       "[redacted]",
+    );
+    expect(redactScheduleHeaderValue("X-My-Auth-Header", "live-token")).toBe(
+      "[redacted]",
+    );
+    expect(redactScheduleHeaderValue("X-My-Auth-Header", "Token {{secret}}")).toBe(
+      "Token {{secret}}",
     );
   });
 
@@ -147,6 +156,19 @@ describe("schedule tool", () => {
       action: "test",
       source_type: "npm_downloads",
       source_config: { package: "lodash", extra: true },
+    });
+    expect(parsed.success).toBe(false);
+    expect(parsed.error?.issues[0]?.message).toMatch(/unrecognized/i);
+  });
+
+  it("rejects unknown keys nested in extract", () => {
+    const parsed = scheduleToolArgsSchema.safeParse({
+      action: "test",
+      source_type: "http",
+      source_config: {
+        url: "https://api.example.com/v",
+        extract: { type: "regex", pattern: "([0-9]+)", flags: "i" },
+      },
     });
     expect(parsed.success).toBe(false);
     expect(parsed.error?.issues[0]?.message).toMatch(/unrecognized/i);

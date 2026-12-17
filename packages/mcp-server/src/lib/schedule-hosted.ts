@@ -56,17 +56,28 @@ const SENSITIVE_HEADER_NAMES = new Set([
   "cookie",
 ]);
 
+const SENSITIVE_HEADER_NAME_RE = /token|key|secret|auth/i;
+
+/** True when the header value is only a `{{secret}}` placeholder (optional Bearer/Token/Basic prefix). */
+export function scheduleHeaderUsesSecretPlaceholder(value: string): boolean {
+  const trimmed = value.trim();
+  if (trimmed === "{{secret}}") return true;
+  return /^(Bearer|Token|Basic)\s+\{\{secret\}\}$/i.test(trimmed);
+}
+
 /** Redact stored header values that may contain literal tokens (not `{{secret}}` placeholders). */
 export function redactScheduleHeaderValue(
   headerName: string,
   value: string,
 ): string {
-  const trimmed = value.trim();
-  if (trimmed === "{{secret}}" || trimmed === "Bearer {{secret}}") {
+  if (scheduleHeaderUsesSecretPlaceholder(value)) {
     return value;
   }
   const nameLower = headerName.toLowerCase();
   if (SENSITIVE_HEADER_NAMES.has(nameLower)) {
+    return "[redacted]";
+  }
+  if (SENSITIVE_HEADER_NAME_RE.test(headerName)) {
     return "[redacted]";
   }
   if (/\bBearer\s+/i.test(value) || /\bBasic\s+/i.test(value)) {
