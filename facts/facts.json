@@ -5,16 +5,17 @@
     "version": "0.2.19"
   },
   "tools": {
-    "count": 6,
+    "count": 7,
     "names": [
       "track",
       "query",
       "insight",
       "forget",
       "chart",
+      "schedule",
       "guide"
     ],
-    "listTokens": 1313
+    "listTokens": 1498
   },
   "benchmark": {
     "tokenizer": "o200k",

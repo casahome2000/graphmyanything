@@ -1,6 +1,16 @@
 import http from "node:http";
 import type { AddressInfo } from "node:net";
 
+export type MockSchedule = {
+  id: string;
+  metric: string;
+  source_type: string;
+  source_config: Record<string, unknown>;
+  enabled: boolean;
+  cadence: string;
+  secret?: string;
+};
+
 export type MockHostedState = {
   points: {
     metric: string;
@@ -8,6 +18,8 @@ export type MockHostedState = {
     value: number;
     tags: Record<string, string>;
   }[];
+  schedules?: MockSchedule[];
+  schedulePlanMax?: number;
   deviceAuthorized?: boolean;
   /** If set, only these Bearer tokens pass the auth gate (default `gma_test_key`). */
   acceptedApiKeys?: string[];
@@ -157,6 +169,117 @@ export function createMockHostedApi(
           embed_png: "iVBORw0KGgo=",
           tokens_estimate: 80,
         });
+      }
+
+      const schedules = (state.schedules ??= []);
+      const scheduleMax = state.schedulePlanMax ?? 100;
+
+      const publicSchedule = (s: MockSchedule) => {
+        const { secret: _s, ...rest } = s;
+        return {
+          ...rest,
+          has_secret: Boolean(s.secret),
+        };
+      };
+
+      if (req.method === "GET" && path === "/api/v1/schedules") {
+        return send(200, {
+          schedules: schedules.map(publicSchedule),
+          limits: {
+            used: schedules.length,
+            max: scheduleMax,
+            plan: scheduleMax <= 1 ? "free" : "pro",
+          },
+        });
+      }
+
+      if (req.method === "POST" && path === "/api/v1/schedules/test") {
+        const body = (await readBody()) as {
+          source_type?: string;
+          source_config?: Record<string, unknown>;
+          secret?: string;
+        };
+        if (body.secret === "fail") {
+          return send(200, { ok: false, error: "auth failed" });
+        }
+        return send(200, {
+          ok: true,
+          value: 42,
+          raw_preview: "preview",
+          elapsed_ms: 12,
+          secret_echo: body.secret,
+        });
+      }
+
+      if (req.method === "POST" && path === "/api/v1/schedules") {
+        const body = (await readBody()) as {
+          metric?: string;
+          source_type?: string;
+          source_config?: Record<string, unknown>;
+          secret?: string;
+          run_now?: boolean;
+        };
+        if (schedules.length >= scheduleMax) {
+          return send(403, {
+            error: "Daily schedule limit reached for your plan.",
+            code: "plan_schedule_limit",
+          });
+        }
+        const id = `sch_${schedules.length + 1}`;
+        const row: MockSchedule = {
+          id,
+          metric: body.metric ?? "m",
+          source_type: body.source_type ?? "http",
+          source_config: body.source_config ?? {},
+          enabled: true,
+          cadence: "daily",
+          secret: body.secret,
+        };
+        schedules.push(row);
+        return send(201, {
+          schedule: publicSchedule(row),
+          initial_run:
+            body.run_now === false ? undefined : { ok: true, value: 42 },
+        });
+      }
+
+      const scheduleMatch = path.match(/^\/api\/v1\/schedules\/([^/]+)(\/run)?$/);
+      if (scheduleMatch) {
+        const id = decodeURIComponent(scheduleMatch[1]);
+        const isRun = Boolean(scheduleMatch[2]);
+        const idx = schedules.findIndex((s) => s.id === id);
+        if (idx < 0) {
+          return send(404, { error: "schedule not found" });
+        }
+        if (req.method === "DELETE" && !isRun) {
+          schedules.splice(idx, 1);
+          return send(200, { ok: true, id });
+        }
+        if (req.method === "PATCH" && !isRun) {
+          const body = (await readBody()) as {
+            enabled?: boolean;
+            source_config?: Record<string, unknown>;
+            secret?: string;
+          };
+          if (typeof body.enabled === "boolean") {
+            schedules[idx].enabled = body.enabled;
+          }
+          if (body.source_config) {
+            schedules[idx].source_config = body.source_config;
+          }
+          if (body.secret !== undefined) {
+            schedules[idx].secret = body.secret;
+          }
+          return send(200, { schedule: publicSchedule(schedules[idx]) });
+        }
+        if (req.method === "POST" && isRun) {
+          return send(200, {
+            ok: true,
+            value: 99,
+            ts: Math.floor(Date.now() / 1000),
+            schedule: publicSchedule(schedules[idx]),
+          });
+        }
       }
 
       send(404, { error: "not found" });

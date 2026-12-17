@@ -50,7 +50,8 @@ Requires Node.js **22.13+** (built-in `node:sqlite`, no native compile step). Me
 | `query` | Summary + LTTB series within `token_budget` (`metric`, `range` like `90d`, `token_budget`); includes `tokens_estimate` |
 | `insight` | Plain-English trend, MAD anomalies, naive forecast |
 | `chart` | Writes a dark/light **640×320 SVG** on disk (`path`): x-axis ticks, point markers (≤60 or thinned), `labels` `none`/`last` (default)/`extremes`/`all`. **Local:** `url` is `null`. **Hosted** (after `sync`): share `url` by default; `include_embed: true` adds `embed_svg` / `embed_png`; `share: false` omits the public URL. |
-| `guide` | Returns full usage and/or chart markdown (`topic`: `usage` \| `chart`; omit for both). |
+| `schedule` | **Hosted:** managed **daily** pollers → metrics (`test`/`create` for HTTP + JSONata/regex or GitHub/npm/PyPI presets; `list`/`run`/`pause`/`resume`/`delete`). Free: 1 schedule; Pro: 100. |
+| `guide` | Returns usage, chart, and/or schedule markdown (`topic`: `usage` \| `chart` \| `schedule`; omit for all). |
 
 ### Hosted sync (v0.2+)
 

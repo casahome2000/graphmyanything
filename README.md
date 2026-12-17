@@ -64,7 +64,7 @@ npx -y graphmyanything-mcp@latest
 
 **No telemetry** in the MCP server — we do not phone home from your agent sessions.
 
-## Tools (<!-- fact:tools.count fmt:word -->six<!-- /fact -->)
+## Tools (<!-- fact:tools.count fmt:word -->seven<!-- /fact -->)
 
 | Tool | One-liner | Tiny example |
 |------|-----------|--------------|
@@ -73,7 +73,8 @@ npx -y graphmyanything-mcp@latest
 | **query** | Compact summary (latest, min, max, mean, trend, % change), optional downsampled points within a token budget | `query(metric="stripe.mrr", range="90d", token_budget=200, points="auto")` |
 | **insight** | Plain-English trend, anomalies, and a simple forecast | `insight(metric="stripe.mrr", range="90d")` |
 | **chart** | Labeled **640×320 SVG**; **local:** `path`; **hosted:** share `url` by default; `include_embed: true` for embed URLs; `share: false` keeps local-only | `chart(...)` → `url` and/or local `path` |
-| **guide** | Full usage or chart markdown (`topic`: `usage` \| `chart`; omit for both) | `guide(topic="usage")` |
+| **schedule** | Hosted daily auto-updates: test/create HTTP or preset pollers; list, run, pause, resume, delete (Free **1** / Pro **100** daily schedules) | `schedule(action="test", source_type="http", …)` then `create` |
+| **guide** | Full usage, chart, or schedule markdown (`topic`: `usage` \| `chart` \| `schedule`; omit for all) | `guide(topic="schedule")` |
 
 Schema details match [`packages/mcp-server/src/tool-catalog.ts`](packages/mcp-server/src/tool-catalog.ts).
 
@@ -141,7 +142,7 @@ Reproducible benchmark: [`benchmarks/token-benchmark/`](benchmarks/token-benchma
 **Caveats (read before citing):**
 
 - Modeled flows from [`e2e-flows.ts`](benchmarks/token-benchmark/e2e-flows.ts), not live agent traces — counts are reproducible via `npm run benchmark:tokens`.
-- MCP **tool schema overhead** **<!-- fact:tools.listTokens -->1313<!-- /fact -->** tokens (<!-- fact:tools.count -->6<!-- /fact --> tools, `<!-- fact:benchmark.tokenizer -->o200k<!-- /fact -->`) vs **<!-- fact:benchmark.pythonHarnessListTokens -->248<!-- /fact -->** for a representative 6-tool Python harness (see benchmark tables); caching often applies schemas once after turn 1.
+- MCP **tool schema overhead** **<!-- fact:tools.listTokens -->1498<!-- /fact -->** tokens (<!-- fact:tools.count -->7<!-- /fact --> tools, `<!-- fact:benchmark.tokenizer -->o200k<!-- /fact -->`) vs **<!-- fact:benchmark.pythonHarnessListTokens -->248<!-- /fact -->** for a representative 6-tool Python harness (see benchmark tables); caching often applies schemas once after turn 1.
 - **Best-case** file Python (pre-cached script, no discovery) ≈ **<!-- fact:benchmark.bestCaseScriptTokens -->167<!-- /fact -->** tokens — deliberate lower bound; citing without full E2E is misleading.
 
 A script that already exists and needs no discovery can still be cheaper (~<!-- fact:benchmark.bestCaseScriptTokens -->167<!-- /fact --> tokens); GraphMyAnything wins on the full workflow and on repeat questions.

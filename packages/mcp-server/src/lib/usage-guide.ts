@@ -22,6 +22,12 @@ export const USAGE_GUIDE_RESOURCE = `# GraphMyAnything — when to keep, store, 
 - **Free:** query, insight, and chart reads only the **last 90 days by point timestamp**; older points stay stored but are hidden until **Pro**. Multi-metric charts need **Pro** (Free renders the first series only on charts).
 - Writes mirror to local SQLite. Local points from before \`sync\` upload on \`sync\` (and when mode flips to hosted). \`chart\` can return share links: \`graphmyanything.com/c/<hex-id>\` (needs hosted; if unsigned-in, run \`sync\` and retry).
 
+## Daily schedules (hosted)
+- \`schedule\` runs **managed daily pollers** that append numbers to a metric — no agent cron scripts. **Hosted only** (not local-only).
+- **Custom APIs / pages:** \`action: "test"\` with \`source_type: "http"\` + JSONata or regex \`extract\`, then \`action: "create"\` with the same config and \`metric\` (≤200 chars; runs once immediately unless \`run_now: false\`).
+- **Presets:** \`github_repo\`, \`npm_downloads\`, \`pypi_downloads\` (\`guide\` topic \`schedule\` for shapes).
+- **Limits:** Free = **1** daily schedule; Pro (**$9/mo**) = **100**. Optional \`secret\` for \`{{secret}}\` in headers — never echoed back.
+
 ## Query vs insight vs chart
 | Need | Tool |
 |------|------|
@@ -32,7 +38,7 @@ export const USAGE_GUIDE_RESOURCE = `# GraphMyAnything — when to keep, store, 
 ## Token hints
 - \`query\` + \`chart\` beat big JSON in chat; responses include \`tokens_estimate\` (chars÷4).
 
-Use \`guide\` (topic \`usage\` or \`chart\`) for full detail.
+Use \`guide\` (topic \`usage\`, \`chart\`, or \`schedule\`) for full detail.
 `;
 
 /** Initialize \`instructions\` (~150 tokens, chars÷4). */

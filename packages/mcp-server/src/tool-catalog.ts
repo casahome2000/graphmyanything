@@ -13,6 +13,7 @@ import {
   GUIDE_TOOL_DESCRIPTION,
   INSIGHT_TOOL_DESCRIPTION,
   QUERY_TOOL_DESCRIPTION,
+  SCHEDULE_TOOL_DESCRIPTION,
   TRACK_TOOL_DESCRIPTION,
 } from "./tool-definitions.js";
 
@@ -222,6 +223,31 @@ export const GMA_TOOL_CATALOG: ToolDef[] = [
     },
   },
   {
+    name: "schedule",
+    title: "Schedule",
+    description: SCHEDULE_TOOL_DESCRIPTION,
+    inputSchema: {
+      type: "object",
+      required: ["action"],
+      properties: {
+        action: {
+          type: "string",
+          enum: ["test", "create", "list", "run", "pause", "resume", "delete"],
+        },
+        id: { type: "string" },
+        metric: { type: "string", description: METRIC_NAME_DESCRIBE },
+        source_type: {
+          type: "string",
+          enum: ["http", "github_repo", "npm_downloads", "pypi_downloads"],
+        },
+        source_config: { type: "object" },
+        secret: { type: "string" },
+        cadence: { type: "string", enum: ["daily"] },
+        run_now: { type: "boolean" },
+      },
+    },
+  },
+  {
     name: "guide",
     title: "Guide",
     description: GUIDE_TOOL_DESCRIPTION,
@@ -230,8 +256,8 @@ export const GMA_TOOL_CATALOG: ToolDef[] = [
       properties: {
         topic: {
           type: "string",
-          enum: ["usage", "chart"],
-          description: "Topic: usage or chart; omit for both guides.",
+          enum: ["usage", "chart", "schedule"],
+          description: "Topic: usage, chart, or schedule; omit for all guides.",
         },
       },
     },
