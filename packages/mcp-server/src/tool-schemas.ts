@@ -21,6 +21,7 @@ import {
   refineTrackBulkInput,
   type RawTrackArgs,
 } from "./lib/track-points-input.js";
+import { scheduleToolArgsSchema } from "./tools/schedule.js";
 
 /** Zod shapes shared by MCP registration and schema validation tests. */
 export const trackToolArgsSchema = z
@@ -133,7 +134,7 @@ export const forgetToolArgsSchema = z.object({
 });
 
 export const guideToolArgsSchema = z.object({
-  topic: z.enum(["usage", "chart"]).optional(),
+  topic: z.enum(["usage", "chart", "schedule"]).optional(),
 });
 
 export type ChartToolArgs = z.infer<typeof chartToolArgsSchema>;
@@ -144,6 +145,7 @@ export const GMA_TOOL_ARG_SCHEMAS: Record<string, z.ZodTypeAny> = {
   insight: insightToolArgsSchema,
   chart: chartToolArgsSchema,
   forget: forgetToolArgsSchema,
+  schedule: scheduleToolArgsSchema,
   guide: guideToolArgsSchema,
 };
 
@@ -190,9 +192,22 @@ export const trackToolInputSchema = {
 
 export const guideToolInputSchema = {
   topic: z
-    .enum(["usage", "chart"])
+    .enum(["usage", "chart", "schedule"])
     .optional()
-    .describe("Topic: usage or chart; omit for both guides."),
+    .describe("Topic: usage, chart, or schedule; omit for all guides."),
+};
+
+export const scheduleToolInputSchema = {
+  action: z.enum(["test", "create", "list", "run", "pause", "resume", "delete"]),
+  id: z.string().optional(),
+  metric: metricNameSchema.optional(),
+  source_type: z
+    .enum(["http", "github_repo", "npm_downloads", "pypi_downloads"])
+    .optional(),
+  source_config: z.record(z.unknown()).optional(),
+  secret: z.string().optional(),
+  cadence: z.literal("daily").optional(),
+  run_now: z.boolean().optional(),
 };
 
 export const queryToolInputSchema = {

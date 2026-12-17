@@ -7,6 +7,7 @@ export const REGISTERED_MCP_TOOL_NAMES = [
   "insight",
   "forget",
   "chart",
+  "schedule",
   "guide",
 ] as const;
 

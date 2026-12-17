@@ -21,8 +21,8 @@ describe("GMA_TOOL_CATALOG", () => {
     expect(props.labels?.enum).toEqual(["none", "last", "extremes", "all"]);
   });
 
-  it("tools/list catalog stays at or under 1400 tokens (chars÷4)", () => {
-    expect(gmaToolsListTokenEstimate()).toBeLessThanOrEqual(1400);
+  it("tools/list catalog stays at or under 1600 tokens (chars÷4)", () => {
+    expect(gmaToolsListTokenEstimate()).toBeLessThanOrEqual(1600);
     expect(gmaToolsListJson().length).toBeGreaterThan(100);
   });
 
@@ -51,6 +51,7 @@ describe("gmaPerToolTokenEstimates", () => {
       "guide",
       "insight",
       "query",
+      "schedule",
       "track",
     ]);
     const total = Object.values(est).reduce((a, b) => a + b, 0);

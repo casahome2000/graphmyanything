@@ -22,17 +22,21 @@ import {
   queryToolInputSchema,
   trackToolInputSchema,
   guideToolInputSchema,
+  scheduleToolInputSchema,
 } from "./tool-schemas.js";
 import {
   GMA_CHART_ANNOTATIONS,
   GMA_FORGET_ANNOTATIONS,
   GMA_READ_LOCAL_ANNOTATIONS,
+  GMA_SCHEDULE_ANNOTATIONS,
   GMA_TRACK_ANNOTATIONS,
   GUIDE_TOOL_DESCRIPTION,
   INSIGHT_TOOL_DESCRIPTION,
   QUERY_TOOL_DESCRIPTION,
+  SCHEDULE_TOOL_DESCRIPTION,
   TRACK_TOOL_DESCRIPTION,
 } from "./tool-definitions.js";
+import { SCHEDULE_GUIDE_RESOURCE } from "./lib/schedule-guide.js";
 import { readConfig } from "./config.js";
 import { resolveApiKey } from "./mode.js";
 import {
@@ -40,6 +44,7 @@ import {
   runForget,
   runInsight,
   runQuery,
+  runSchedule,
   runTrack,
   type ToolRuntime,
 } from "./tools/runtime.js";
@@ -130,6 +135,17 @@ export async function startMcpServer(): Promise<void> {
   );
 
   server.registerTool(
+    "schedule",
+    {
+      title: "Schedule",
+      description: SCHEDULE_TOOL_DESCRIPTION,
+      inputSchema: scheduleToolInputSchema,
+      annotations: GMA_SCHEDULE_ANNOTATIONS,
+    },
+    wrapToolJson((args) => runSchedule(rt, args)),
+  );
+
+  server.registerTool(
     "guide",
     {
       title: "Guide",
@@ -145,8 +161,10 @@ export async function startMcpServer(): Promise<void> {
           text = CHART_GUIDE_RESOURCE;
         } else if (topic === "usage") {
           text = USAGE_GUIDE_RESOURCE;
+        } else if (topic === "schedule") {
+          text = SCHEDULE_GUIDE_RESOURCE;
         } else {
-          text = `${USAGE_GUIDE_RESOURCE}\n\n---\n\n${CHART_GUIDE_RESOURCE}`;
+          text = `${USAGE_GUIDE_RESOURCE}\n\n---\n\n${CHART_GUIDE_RESOURCE}\n\n---\n\n${SCHEDULE_GUIDE_RESOURCE}`;
         }
         return { content: [{ type: "text" as const, text }] };
       } catch (err) {

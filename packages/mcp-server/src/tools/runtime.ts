@@ -155,3 +155,11 @@ export async function runChart(
   }
   return handleChart(rt.db, args);
 }
+
+export async function runSchedule(
+  rt: ToolRuntime,
+  args: unknown,
+): Promise<Record<string, unknown>> {
+  const { runScheduleTool } = await import("./schedule.js");
+  return runScheduleTool(rt, args);
+}

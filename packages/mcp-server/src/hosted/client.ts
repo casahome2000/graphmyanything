@@ -258,6 +258,96 @@ export class HostedClient {
     return this.parse(res);
   }
 
+  async listSchedules(): Promise<{
+    schedules: Record<string, unknown>[];
+    limits: { used: number; max: number; plan: string };
+  }> {
+    const res = await this.fetchFn(`${this.base}/schedules`, {
+      headers: this.headers(false),
+    });
+    return this.parse(res);
+  }
+
+  async testSchedule(input: {
+    source_type: string;
+    source_config: Record<string, unknown>;
+    secret?: string;
+  }): Promise<{
+    ok: boolean;
+    value?: number;
+    raw_preview?: string;
+    elapsed_ms?: number;
+    error?: string;
+  }> {
+    const res = await this.fetchFn(`${this.base}/schedules/test`, {
+      method: "POST",
+      headers: this.headers(),
+      body: JSON.stringify(input),
+    });
+    return this.parse(res);
+  }
+
+  async createSchedule(input: {
+    metric: string;
+    source_type: string;
+    source_config: Record<string, unknown>;
+    secret?: string;
+    cadence?: "daily";
+    run_now?: boolean;
+  }): Promise<{
+    schedule: Record<string, unknown>;
+    initial_run?: Record<string, unknown>;
+  }> {
+    const res = await this.fetchFn(`${this.base}/schedules`, {
+      method: "POST",
+      headers: this.headers(),
+      body: JSON.stringify(input),
+    });
+    return this.parse(res);
+  }
+
+  async updateSchedule(
+    id: string,
+    input: {
+      enabled?: boolean;
+      source_config?: Record<string, unknown>;
+      secret?: string;
+    },
+  ): Promise<{ schedule: Record<string, unknown> }> {
+    const res = await this.fetchFn(`${this.base}/schedules/${encodeURIComponent(id)}`, {
+      method: "PATCH",
+      headers: this.headers(),
+      body: JSON.stringify(input),
+    });
+    return this.parse(res);
+  }
+
+  async deleteSchedule(id: string): Promise<{ ok: true; id: string }> {
+    const res = await this.fetchFn(`${this.base}/schedules/${encodeURIComponent(id)}`, {
+      method: "DELETE",
+      headers: this.headers(false),
+    });
+    return this.parse(res);
+  }
+
+  async runSchedule(id: string): Promise<{
+    ok: boolean;
+    value?: number;
+    ts?: number;
+    error?: string;
+    schedule: Record<string, unknown>;
+  }> {
+    const res = await this.fetchFn(
+      `${this.base}/schedules/${encodeURIComponent(id)}/run`,
+      {
+        method: "POST",
+        headers: this.headers(),
+        body: "{}",
+      },
+    );
+    return this.parse(res);
+  }
+
   async chart(args: {
     metric?: string;
     metrics?: string[];

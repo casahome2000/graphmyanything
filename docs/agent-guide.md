@@ -8,7 +8,7 @@ A condensed copy ships as the MCP resource **`usage-guide`** (`graphmyanything:/
 
 ---
 
-## MCP tools (<!-- fact:tools.count -->6<!-- /fact -->)
+## MCP tools (<!-- fact:tools.count -->7<!-- /fact -->)
 
 | Tool | Purpose |
 |------|---------|
@@ -17,7 +17,8 @@ A condensed copy ships as the MCP resource **`usage-guide`** (`graphmyanything:/
 | **query** | Terse numeric summary + optional LTTB downsampled `pts` within `token_budget` |
 | **insight** | Plain-English trend, MAD-based anomalies, naive linear forecast |
 | **chart** | 640×320 SVG; **hosted:** share `url` by default; `include_embed: true` for embed URLs; **local:** file `path` only |
-| **guide** | Full usage or chart markdown (`topic`: `usage` \| `chart`; omit for both) |
+| **schedule** | **Hosted only:** daily auto-poll → metric (`test` then `create` for HTTP/JSONata/regex; presets for GitHub/npm/PyPI) |
+| **guide** | Full usage, chart, or schedule markdown (`topic`: `usage` \| `chart` \| `schedule`; omit for all) |
 
 Every tool response includes **`tokens_estimate`** (JSON string length ÷ 4 — approximate, not a tokenizer count).
 
@@ -137,7 +138,28 @@ Storage is **local truth for what was recorded**, not a live mirror of third-par
 - **`forget`** handles point, range, or metric-level delete (with `confirm` for `all:true`).
 - Nuclear reset: delete `metrics.db` (and optional charts under `~/.graphmyanything/charts/` or `GRAPHMYANYTHING_CHARTS_DIR`).
 
-**Why a `forget` tool (not delete flags on `track`)?** Delete modes need five optional fields; folding them into `track` bloats the busiest tool in `tools/list`. A compact fifth tool keeps `track` focused on upsert and costs fewer list tokens than an oversized `track` schema.
+**Why a `forget` tool (not delete flags on `track`)?** Delete modes need several optional fields; folding them into `track` bloats the busiest tool in `tools/list`. A dedicated tool keeps `track` focused on upsert.
+
+---
+
+## Daily **schedule** (hosted)
+
+Use **`schedule`** when the user wants a metric to **update every day without running your own cron or Python poller**.
+
+1. **`action: "test"`** — verify extraction (`source_type: "http"` with JSONata or regex on `source_config`, or a preset below).
+2. **`action: "create"`** — same `source_type` / `source_config`, plus `metric`. Optional `run_now: true` for an immediate data point.
+3. **`list`**, **`run`**, **`pause`** / **`resume`**, **`delete`** — manage existing schedules by `id`.
+
+| `source_type` | `source_config` |
+|---------------|-----------------|
+| `http` | `url` (https only), optional `method` / `headers` / `body`, `extract` (`jsonata` or `regex`) |
+| `github_repo` | `repo`, `field`: `stars` \| `forks` \| `open_issues` \| `watchers` |
+| `npm_downloads` | `package` |
+| `pypi_downloads` | `package`, optional `field`: `last_day` \| `last_week` \| `last_month` |
+
+Optional **`secret`** can appear as `{{secret}}` in header values (encrypted at rest; never returned to agents).
+
+**Plan limits:** Free = **1** daily schedule; **Pro** at **<!-- fact:plans.founding.thenMonthlyUsd fmt:usd0 -->$9<!-- /fact -->/mo** = **100** daily schedules. Requires **`graphmyanything-mcp sync`** or an API key — not available in forced local-only mode.
 
 ---
 
@@ -155,7 +177,7 @@ Responses' **`tokens_estimate`** helps agents self-throttle; it counts the **too
 
 ## MCP discovery (for agent authors)
 
-- **`tools/list`** — <!-- fact:tools.count -->6<!-- /fact --> MCP tools (schemas in `tool-catalog.ts`); chart details shortened — see resources or call **`guide`**.
+- **`tools/list`** — <!-- fact:tools.count -->7<!-- /fact --> MCP tools (schemas in `tool-catalog.ts`); chart details shortened — see resources or call **`guide`**.
 - **`resources/list`** — `chart-guide`, `usage-guide`.
 - **Initialize `instructions`** — short pointer to read those resources.
 

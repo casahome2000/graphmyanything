@@ -166,6 +166,56 @@ Share URL shapes (public `<hex-id>`):
 
 When `share=false`, omit `url` (or return `null`).
 
+## Schedules (daily auto-update)
+
+Managed pollers append one numeric point per schedule per day into the linked metric (same storage as `track`). **MCP:** use the `schedule` tool (`test` before `create` for custom HTTP sources).
+
+### `GET /schedules`
+
+**Response 200**
+
+```json
+{
+  "schedules": [],
+  "limits": { "used": 0, "max": 1, "plan": "free" }
+}
+```
+
+Free **max** is **1** daily schedule; **Pro** (**$9/mo**) **max** is **100**.
+
+### `POST /schedules/test`
+
+**Body:** `{ "source_type", "source_config", "secret?" }`
+
+**Response 200:** `{ "ok", "value?", "raw_preview?", "elapsed_ms?", "error?" }`
+
+### `POST /schedules`
+
+**Body:** `{ "metric", "source_type", "source_config", "secret?", "cadence?": "daily", "run_now?": boolean }`
+
+**Response 201:** `{ "schedule", "initial_run?" }`
+
+### `PATCH /schedules/:id`
+
+**Body:** `{ "enabled?", "source_config?", "secret?" }` — **Response 200:** `{ "schedule" }`
+
+### `DELETE /schedules/:id`
+
+**Response 200:** `{ "ok": true, "id" }`
+
+### `POST /schedules/:id/run`
+
+**Response 200:** `{ "ok", "value?", "ts?", "error?", "schedule" }`
+
+**`source_type` values**
+
+1. **`http`** — `source_config`: `{ "url": "https://…", "method"?: "GET"|"POST", "headers"?: {}, "body"?: string, "extract": { "type": "jsonata", "expression": string } | { "type": "regex", "pattern": string, "group"?: number } }`. Optional `secret` for `{{secret}}` in headers (never echoed).
+2. **`github_repo`** — `{ "repo": "owner/name", "field": "stars"|"forks"|"open_issues"|"watchers" }`
+3. **`npm_downloads`** — `{ "package": string }`
+4. **`pypi_downloads`** — `{ "package": string, "field"?: "last_day"|"last_week"|"last_month" }`
+
+HTTP **403** with `plan_schedule_limit` when the account exceeds its daily schedule cap.
+
 ## Errors
 
 ```json
