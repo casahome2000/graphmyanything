@@ -10,10 +10,16 @@ import {
   METRIC_NAME_DESCRIBE,
 } from "./tool-schemas.js";
 import {
+  SCHEDULE_ACTION_DESCRIBE,
+  SCHEDULE_SECRET_DESCRIBE,
+  SCHEDULE_SOURCE_CONFIG_DESCRIBE,
+  SCHEDULE_SOURCE_TYPE_DESCRIBE,
+  SCHEDULE_TOOL_DESCRIPTION,
+} from "./lib/schedule-guide.js";
+import {
   GUIDE_TOOL_DESCRIPTION,
   INSIGHT_TOOL_DESCRIPTION,
   QUERY_TOOL_DESCRIPTION,
-  SCHEDULE_TOOL_DESCRIPTION,
   TRACK_TOOL_DESCRIPTION,
 } from "./tool-definitions.js";
 
@@ -168,7 +174,7 @@ export const GMA_TOOL_CATALOG: ToolDef[] = [
         type: {
           type: "string",
           enum: [...CHART_TYPES],
-          description: "Chart type (default line); guide topic chart lists all.",
+          description: "Chart type; guide topic chart.",
         },
         theme: {
           type: "string",
@@ -233,15 +239,20 @@ export const GMA_TOOL_CATALOG: ToolDef[] = [
         action: {
           type: "string",
           enum: ["test", "create", "list", "run", "pause", "resume", "delete"],
+          description: SCHEDULE_ACTION_DESCRIBE,
         },
         id: { type: "string" },
         metric: { type: "string", description: METRIC_NAME_DESCRIBE },
         source_type: {
           type: "string",
           enum: ["http", "github_repo", "npm_downloads", "pypi_downloads"],
+          description: SCHEDULE_SOURCE_TYPE_DESCRIBE,
         },
-        source_config: { type: "object" },
-        secret: { type: "string" },
+        source_config: {
+          type: "object",
+          description: SCHEDULE_SOURCE_CONFIG_DESCRIBE,
+        },
+        secret: { type: "string", description: SCHEDULE_SECRET_DESCRIBE },
         cadence: { type: "string", enum: ["daily"] },
         run_now: { type: "boolean" },
       },

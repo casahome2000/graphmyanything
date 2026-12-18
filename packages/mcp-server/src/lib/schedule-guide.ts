@@ -39,4 +39,15 @@ After data lands, use \`query\`, \`insight\`, and \`chart\` on the same \`metric
 `;
 
 export const SCHEDULE_TOOL_DESCRIPTION =
-  "Hosted daily pollers→metrics: action test|create|list|run|pause|resume|delete. Test http extract before create; presets github_repo|npm_downloads|pypi_downloads. Requires sync (not local-only).";
+  "Auto-update a hosted metric and charts daily, no cron or Python. http (REST/GraphQL/webpage, JSONata/regex, {{secret}} headers) or github_repo/npm_downloads/pypi_downloads. Test, then create. Hosted only; guide topic schedule.";
+
+export const SCHEDULE_ACTION_DESCRIBE =
+  "test|create|list|run|pause|resume|delete.";
+
+export const SCHEDULE_SOURCE_TYPE_DESCRIBE =
+  "http|github_repo|npm_downloads|pypi_downloads.";
+
+export const SCHEDULE_SOURCE_CONFIG_DESCRIBE =
+  "Per source_type; see guide topic schedule.";
+
+export const SCHEDULE_SECRET_DESCRIBE = "{{secret}} in http headers; never echoed.";

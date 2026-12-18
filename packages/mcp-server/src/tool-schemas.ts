@@ -1,6 +1,12 @@
 import { z } from "zod";
 import { CHART_TYPES, RANGE_DESCRIBE } from "./lib/chart-guide.js";
 import {
+  SCHEDULE_ACTION_DESCRIBE,
+  SCHEDULE_SECRET_DESCRIBE,
+  SCHEDULE_SOURCE_CONFIG_DESCRIBE,
+  SCHEDULE_SOURCE_TYPE_DESCRIBE,
+} from "./lib/schedule-guide.js";
+import {
   METRIC_NAME_MAX_ERROR,
   METRIC_NAME_MAX_LEN,
   TRACK_BULK_TEXT_MAX_CHARS,
@@ -198,14 +204,20 @@ export const guideToolInputSchema = {
 };
 
 export const scheduleToolInputSchema = {
-  action: z.enum(["test", "create", "list", "run", "pause", "resume", "delete"]),
+  action: z
+    .enum(["test", "create", "list", "run", "pause", "resume", "delete"])
+    .describe(SCHEDULE_ACTION_DESCRIBE),
   id: z.string().optional(),
-  metric: metricNameSchema.optional(),
+  metric: metricNameSchema.optional().describe(METRIC_NAME_DESCRIBE),
   source_type: z
     .enum(["http", "github_repo", "npm_downloads", "pypi_downloads"])
-    .optional(),
-  source_config: z.record(z.unknown()).optional(),
-  secret: z.string().optional(),
+    .optional()
+    .describe(SCHEDULE_SOURCE_TYPE_DESCRIBE),
+  source_config: z
+    .record(z.unknown())
+    .optional()
+    .describe(SCHEDULE_SOURCE_CONFIG_DESCRIBE),
+  secret: z.string().optional().describe(SCHEDULE_SECRET_DESCRIBE),
   cadence: z.literal("daily").optional(),
   run_now: z.boolean().optional(),
 };
