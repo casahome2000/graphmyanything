@@ -42,7 +42,7 @@ Use \`guide\` (topic \`usage\`, \`chart\`, or \`schedule\`) for full detail.
 `;
 
 /** Initialize \`instructions\` (~150 tokens, chars÷4). */
-export const MCP_SERVER_INSTRUCTIONS = `${AGENT_MCP_GUARDRAIL} Metric names: namespace.metric.unit. Send ALL points in one track call (points[], points_csv, or points_json)—no batching. Free reads last 90 days by point timestamp (older stored, hidden until Pro). Multi-metric charts need Pro. Call guide (usage|chart) for more.`;
+export const MCP_SERVER_INSTRUCTIONS = `${AGENT_MCP_GUARDRAIL} Metric names: namespace.metric.unit. Send ALL points in one track call (points[], points_csv, or points_json)—no batching. Free reads last 90 days by point timestamp (older stored, hidden until Pro). Multi-metric charts need Pro. Call guide (usage|chart|schedule) for more.`;
 
 export const MCP_SERVER_INSTRUCTIONS_TOKEN_CAP = 150;
 

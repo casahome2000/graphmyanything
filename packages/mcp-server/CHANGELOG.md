@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.2.20 — 2026-12-18
+
+### Added
+- **`schedule` MCP tool:** managed **daily** auto-update pollers for hosted accounts — `test` then `create` for custom **http** sources (JSONata/regex extract, `{{secret}}` headers) or **github_repo** / **npm_downloads** / **pypi_downloads** presets; `list`, `run`, `pause`, `resume`, `delete`. Free plan: 1 schedule; Pro: 100. See `guide` topic `schedule`.
+
+### Changed
+- **Tool discoverability:** richer `schedule` description and parameter docs in `tools/list`; server instructions reference `guide (usage|chart|schedule)`.
+
+### Fixed
+- **Chart rendering:** proportional SVG **label**, **legend**, and **layout** scaling at custom widths/heights (#84).
+
 ## 0.2.19 — 2026-12-11
 
 ### Added

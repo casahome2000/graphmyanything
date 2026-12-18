@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "package": {
     "name": "graphmyanything-mcp",
-    "version": "0.2.19"
+    "version": "0.2.20"
   },
   "tools": {
     "count": 7,
@@ -15,7 +15,7 @@
       "schedule",
       "guide"
     ],
-    "listTokens": 1498
+    "listTokens": 1551
   },
   "benchmark": {
     "tokenizer": "o200k",
