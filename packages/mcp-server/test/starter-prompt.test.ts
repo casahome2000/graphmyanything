@@ -30,6 +30,14 @@ it("keeps setup and the two canonical chart prompts aligned", () => {
 describe.each(docs)("%s", (file) => {
   const doc = read(file);
 
+  it("links to guided setup and the optional schedule with the correct source", () => {
+    const source = file.startsWith("packages/") ? "npm" : "github";
+    const links = [...doc.matchAll(/\]\((https:\/\/graphmyanything\.com\/docs\/quickstart\?[^)]+)\)/g)]
+      .map((match) => new URL(match[1]!));
+    expect(links.map((url) => url.hash)).toEqual(["", "#quickstart-schedules"]);
+    for (const url of links) expect(url.searchParams.get("utm_source")).toBe(source);
+  });
+
   it("starts with local setup and the saved-data follow-up before optional sharing", () => {
     const setup = `npx -y ${GRAPHMYANYTHING_NPX_PACKAGE} setup --no-sync`;
     expect(doc.match(/```bash\n([^\n]+)/)?.[1]).toBe(setup);
@@ -39,6 +47,8 @@ describe.each(docs)("%s", (file) => {
       setup,
       `<!-- fact:copy.starterPrompt -->${copy.starterPrompt}<!-- /fact -->`,
       "five points",
+      "new chat",
+      "read `demo.signups.count`",
       "What changed since day one?",
       "pending local history",
       GRAPHMYANYTHING_NPX_SYNC_CMD,

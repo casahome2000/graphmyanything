@@ -4,17 +4,19 @@
 
 ## Install and make your first chart
 
-With **Node.js 22.13+**, run this in a terminal:
+With **Node.js 22.13+**, [use the guided setup](https://graphmyanything.com/docs/quickstart?utm_source=npm&utm_medium=readme) for Cursor, VS Code or Claude Code, or run this in a terminal:
 
 ```bash
 npx -y graphmyanything-mcp@latest setup --no-sync
 ```
 
-Choose your MCP client if prompted. Enable **graphmyanything** in its MCP settings or restart the client, then paste this into chat:
+Choose your client if prompted. Restart it, enable **graphmyanything** and check for `track` and `chart` in the tools list. Paste this into chat:
 
 > <!-- fact:copy.starterPrompt -->Use GraphMyAnything to save 12, 18, 15, 24 and 31 as daily values for demo.signups.count over the last five days, ending today. Make a line chart with share:false and give me the SVG path.<!-- /fact -->
 
-Open the returned `.svg` path in your browser or editor. You should see **five points**, dipping on day three and ending at 31. Ask **“What changed since day one?”** The agent can answer from the saved values: signups rose from 12 to 31, up 19.
+Open the returned `.svg` path in your browser or editor. You should see **five points**, dipping on day three and ending at 31.
+
+In a **new chat** with the same client, ask: “Use GraphMyAnything to read `demo.signups.count` for the last five days. What changed since day one?” Expect 12 to 31, up 19, without repeating the numbers.
 
 ## Optional: share a live chart
 
@@ -28,7 +30,7 @@ Follow the sign-in instructions if prompted. Once sync finishes, ask for a **pub
 
 > <!-- fact:copy.hostedPrompt -->Use GraphMyAnything to chart the last seven days of demo.signups.count with share:true and return the live link.<!-- /fact -->
 
-Anyone with the link can view the chart. The demo uses saved values; setting up a daily `schedule` for a data source is a separate step.
+Anyone with the link can view the chart. After sync, you can also [track npm downloads daily](https://graphmyanything.com/docs/quickstart?utm_source=npm&utm_medium=readme&sample=npm#quickstart-schedules) without making a public link.
 
 ## Chart examples
 
@@ -44,7 +46,7 @@ Charts include **x-axis date/time ticks**, **hover tooltips** on markers (open t
 
 | Doc | Contents |
 |-----|----------|
-| [Quick start](https://github.com/casahome2000/graphmyanything/blob/master/docs/quickstart.md) | 5-minute MCP install (Cursor, Claude, VS Code, Windsurf, Docker) |
+| [Quick start](https://github.com/casahome2000/graphmyanything/blob/master/docs/quickstart.md) | MCP install (Cursor, Claude, VS Code, Windsurf, Docker) |
 | [Examples](https://github.com/casahome2000/graphmyanything/blob/master/docs/examples.md) | Prompts + validated tool JSON |
 | [Agent guide](https://github.com/casahome2000/graphmyanything/blob/master/docs/agent-guide.md) | When to track, query, insight, or chart |
 | [Hosted API](https://github.com/casahome2000/graphmyanything/blob/master/docs/hosted-api.md) | Device sync, plan limits, share URLs |
