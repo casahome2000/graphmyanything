@@ -87,7 +87,7 @@ Without a subcommand, the CLI prints a short install check and exits in an inter
 
 ## Manual client config
 
-`setup` configures `graphmyanything-mcp@latest`. To pin a release, replace `latest` in the client config with a version such as **<!-- fact:package.version -->0.2.20<!-- /fact -->**. The client runs the server over stdio; leave `setup` and `--no-sync` out of the server arguments.
+`setup` configures `graphmyanything-mcp@latest`. To pin a release, replace `latest` in the client config with a version such as **<!-- fact:package.version -->0.2.21<!-- /fact -->**. The client runs the server over stdio; leave `setup` and `--no-sync` out of the server arguments.
 
 ### Cursor, Claude Desktop and portable `.mcp.json`
 
