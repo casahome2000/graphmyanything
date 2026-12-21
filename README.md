@@ -6,17 +6,19 @@
 
 ## Quick start
 
-With **Node.js 22.13+**, run this in a terminal:
+With **Node.js 22.13+**, [use the guided setup](https://graphmyanything.com/docs/quickstart?utm_source=github&utm_medium=readme) for Cursor, VS Code or Claude Code, or run this in a terminal:
 
 ```bash
 npx -y graphmyanything-mcp@latest setup --no-sync
 ```
 
-Choose your MCP client if prompted. Enable **graphmyanything** in its MCP settings or restart the client, then paste this into chat:
+Choose your client if prompted. Restart it, enable **graphmyanything** and check for `track` and `chart` in the tools list. Paste this into chat:
 
 > <!-- fact:copy.starterPrompt -->Use GraphMyAnything to save 12, 18, 15, 24 and 31 as daily values for demo.signups.count over the last five days, ending today. Make a line chart with share:false and give me the SVG path.<!-- /fact -->
 
-Open the returned `.svg` path in your browser or editor. You should see **five points**, dipping on day three and ending at 31. Ask **“What changed since day one?”** The agent can answer from the saved values: signups rose from 12 to 31, up 19.
+Open the returned `.svg` path in your browser or editor. You should see **five points**, dipping on day three and ending at 31.
+
+In a **new chat** with the same client, ask: “Use GraphMyAnything to read `demo.signups.count` for the last five days. What changed since day one?” Expect 12 to 31, up 19, without repeating the numbers.
 
 ## Optional: share a live chart
 
@@ -30,7 +32,7 @@ Follow the sign-in instructions if prompted. Once sync finishes, ask for a **pub
 
 > <!-- fact:copy.hostedPrompt -->Use GraphMyAnything to chart the last seven days of demo.signups.count with share:true and return the live link.<!-- /fact -->
 
-Anyone with the link can view the chart. The demo uses saved values; setting up a daily `schedule` for a data source is a separate step.
+Anyone with the link can view the chart. Prefer to keep it private? After sync, you can [track a real metric daily](https://graphmyanything.com/docs/quickstart?utm_source=github&utm_medium=readme#quickstart-schedules) without making a public link.
 
 ## Reference
 
@@ -40,7 +42,7 @@ Anyone with the link can view the chart. The demo uses saved values; setting up 
 
 | Doc | Audience |
 |-----|----------|
-| [Quick start (5 min)](./docs/quickstart.md) | Install in Cursor, Claude, VS Code, Windsurf, Docker |
+| [Quick start](./docs/quickstart.md) | Install in Cursor, Claude, VS Code, Windsurf, Docker |
 | [Examples](./docs/examples.md) | Copy-paste prompts, tool JSON, sample responses |
 | [Agent guide](./docs/agent-guide.md) | When to keep, store, update, and use metrics |
 

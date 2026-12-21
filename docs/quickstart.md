@@ -1,16 +1,16 @@
-# GraphMyAnything — 5-minute quick start
+# GraphMyAnything — quick start
 
 **<!-- fact:copy.headline -->Build once. Ask forever.<!-- /fact -->** Save five sample signup counts, open a local SVG and ask a follow-up question. No account or external data source required.
 
 ## Install the MCP server
 
-With **Node.js 22.13+** and an MCP client (Cursor, Claude Desktop, Claude Code, VS Code or Windsurf), run this in a terminal:
+With **Node.js 22.13+**, [use the guided setup](https://graphmyanything.com/docs/quickstart?utm_source=github&utm_medium=quickstart) or run this in a terminal:
 
 ```bash
 npx -y graphmyanything-mcp@latest setup --no-sync
 ```
 
-Choose your client if prompted. Enable **graphmyanything** in its MCP settings or restart the client.
+Choose your client if prompted. Restart it, enable **graphmyanything** and check for `track` and `chart` in the tools list. In Cursor, check Settings → MCP. In VS Code, run **MCP: List Servers** from the Command Palette. In Claude Code, run `/mcp`.
 
 ## First prompt
 
@@ -20,7 +20,11 @@ Paste this into your agent's chat:
 
 Open the returned `.svg` path in your browser or editor. If the path isn't clickable, choose **File → Open** and paste it there. You should see **five points**: 12, 18, 15, 24 and 31, with a dip on day three. No public link is created.
 
-Now ask **“What changed since day one?”** The agent can use the saved values without asking for the numbers again: signups rose from 12 to 31, up 19.
+In a **new chat** with the same client, ask:
+
+> Use GraphMyAnything to read `demo.signups.count` for the last five days. What changed since day one?
+
+Expect 12 to 31, up 19, without repeating the numbers. You can stop here and keep working locally.
 
 ## Optional: share a live chart
 
@@ -38,9 +42,11 @@ Open the returned `https://graphmyanything.com/c/…` link. Anyone with the link
 
 `--no-sync` skips sign-in without disconnecting an existing account. In hosted mode, reads use the hosted API and writes also go to local SQLite. `share:false` suppresses the public link, not sync. Set `GRAPHMYANYTHING_MODE=local` in the server environment to force local mode.
 
-### Optional: collect new data daily
+## Optional: collect new data daily
 
-The demo doesn't create a schedule. To collect new values from a real source, ask your agent for `guide(topic="schedule")`, then test the source before creating a hosted daily `schedule` for a separate metric.
+After sync, you can [track GitHub stars, npm downloads or PyPI downloads](https://graphmyanything.com/docs/quickstart?utm_source=github&utm_medium=quickstart#quickstart-schedules) without a public link. Free includes one daily schedule. Use a separate metric so the demo values don't mix with real readings.
+
+Need a second schedule, multiple metrics on one chart or more than <!-- fact:plans.free.readDays -->90<!-- /fact --> days of hosted reads? [Compare Free and Pro](https://graphmyanything.com/#pricing).
 
 ## Reference
 
