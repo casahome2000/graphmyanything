@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- Start with `npx -y graphmyanything-mcp@latest setup --no-sync` and one five-day example that produces a local SVG without an account.
+- Setup now asks before uploading pending history and defaults to no. **`setup --yes` no longer syncs automatically.** Run `sync` explicitly to link an account and upload pending points.
+- VS Code profile setup uses `servers` with `type: "stdio"` and moves misplaced GraphMyAnything entries. Unsupported or conflicting configurations are left untouched; repeated setup avoids rewriting an unchanged file.
+
 ## 0.2.20 — 2026-12-18
 
 ### Added

@@ -1,27 +1,66 @@
 import fs from "node:fs";
-import path from "node:path";
-import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
+import {
+  GRAPHMYANYTHING_NPX_PACKAGE,
+  GRAPHMYANYTHING_NPX_SYNC_CMD,
+} from "../src/lib/npx-package.js";
 import { STARTER_PROMPT } from "../src/lib/starter-prompt.js";
 
-const CANONICAL =
-  "Using the graphmyanything MCP server, backfill the last 14 days of GitHub star counts for modelcontextprotocol/servers into metric github.stars.modelcontextprotocol.servers (use realistic illustrative daily values shaped around the public API), query the 14-day trend, give a one-line insight, then chart it as a dark line chart and return the live share link.";
+const root = new URL("../../../", import.meta.url);
+const read = (file: string) => fs.readFileSync(new URL(file, root), "utf8");
+const { copy } = JSON.parse(read("facts/facts.json"));
+const docs = ["README.md", "packages/mcp-server/README.md", "docs/quickstart.md"];
 
-describe("STARTER_PROMPT", () => {
-  it("matches the canonical setup / quickstart string", () => {
-    expect(STARTER_PROMPT).toBe(CANONICAL);
+function configExample(section: string) {
+  const json = section.match(/```json\n([\s\S]*?)\n```/)?.[1];
+  if (!json) throw new Error("Missing client configuration example");
+  return JSON.parse(json);
+}
+
+it("keeps setup and the two canonical chart prompts aligned", () => {
+  expect(copy.starterPrompt).toBe(
+    "Use GraphMyAnything to save 12, 18, 15, 24 and 31 as daily values for demo.signups.count over the last five days, ending today. Make a line chart with share:false and give me the SVG path.",
+  );
+  expect(STARTER_PROMPT).toBe(copy.starterPrompt);
+  expect(copy.hostedPrompt).toBe(
+    "Use GraphMyAnything to chart the last seven days of demo.signups.count with share:true and return the live link.",
+  );
+});
+
+describe.each(docs)("%s", (file) => {
+  const doc = read(file);
+
+  it("starts with local setup and the saved-data follow-up before optional sharing", () => {
+    const setup = `npx -y ${GRAPHMYANYTHING_NPX_PACKAGE} setup --no-sync`;
+    expect(doc.match(/```bash\n([^\n]+)/)?.[1]).toBe(setup);
+    let previous = -1;
+    for (const step of [
+      "Node.js 22.13+",
+      setup,
+      `<!-- fact:copy.starterPrompt -->${copy.starterPrompt}<!-- /fact -->`,
+      "five points",
+      "What changed since day one?",
+      "pending local history",
+      GRAPHMYANYTHING_NPX_SYNC_CMD,
+      `<!-- fact:copy.hostedPrompt -->${copy.hostedPrompt}<!-- /fact -->`,
+    ]) {
+      const position = doc.indexOf(step);
+      expect(position, step).toBeGreaterThan(previous);
+      previous = position;
+    }
   });
 
-  it("matches facts copy.starterPrompt", () => {
-    const root = path.join(
-      path.dirname(fileURLToPath(import.meta.url)),
-      "..",
-      "..",
-      "..",
-    );
-    const facts = JSON.parse(
-      fs.readFileSync(path.join(root, "facts/facts.json"), "utf8"),
-    ) as { copy?: { starterPrompt?: string } };
-    expect(facts.copy?.starterPrompt).toBe(STARTER_PROMPT);
+  it("uses the portable config outside VS Code and servers with stdio in VS Code", () => {
+    const [portable, vscode] = doc.split("### VS Code\n");
+    expect(configExample(portable ?? "")).toEqual(JSON.parse(read(".mcp.json")));
+    expect(configExample(vscode ?? "")).toEqual({
+      servers: {
+        graphmyanything: {
+          type: "stdio",
+          command: "npx",
+          args: ["-y", GRAPHMYANYTHING_NPX_PACKAGE],
+        },
+      },
+    });
   });
 });

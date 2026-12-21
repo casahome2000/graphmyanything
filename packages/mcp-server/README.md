@@ -1,6 +1,36 @@
 # graphmyanything-mcp
 
-**<!-- fact:copy.headline -->Build once. Ask forever.<!-- /fact -->** One MCP call instead of throwaway Python — store metrics in SQLite and answer from history via compact MCP tools. After `sync`, `chart` returns share links at `https://graphmyanything.com/c/<id>`. **Pricing:** [graphmyanything.com](https://graphmyanything.com) — **Free:** <!-- fact:plans.free.metrics -->3<!-- /fact --> metrics, <!-- fact:plans.free.points fmt:compactK -->10k<!-- /fact --> points, <!-- fact:plans.free.readDays -->90<!-- /fact -->-day reads, <!-- fact:plans.free.shareLinks -->3<!-- /fact --> share links; **Pro:** <!-- fact:plans.founding.thenMonthlyUsd fmt:usd0 -->$9<!-- /fact -->/mo (auto-renews; cancel anytime) for higher limits (<!-- fact:plans.founding.metrics -->50<!-- /fact --> metrics, <!-- fact:plans.founding.points fmt:compact -->1M<!-- /fact --> points, full-history reads, <!-- fact:plans.founding.shareLinks -->100<!-- /fact --> share links).
+**<!-- fact:copy.headline -->Build once. Ask forever.<!-- /fact -->** Give your AI agent a local SQLite history for metrics, SVG charts and follow-up questions. No account needed for your first chart.
+
+## Install and make your first chart
+
+With **Node.js 22.13+**, run this in a terminal:
+
+```bash
+npx -y graphmyanything-mcp@latest setup --no-sync
+```
+
+Choose your MCP client if prompted. Enable **graphmyanything** in its MCP settings or restart the client, then paste this into chat:
+
+> <!-- fact:copy.starterPrompt -->Use GraphMyAnything to save 12, 18, 15, 24 and 31 as daily values for demo.signups.count over the last five days, ending today. Make a line chart with share:false and give me the SVG path.<!-- /fact -->
+
+Open the returned `.svg` path in your browser or editor. You should see **five points**, dipping on day three and ending at 31. Ask **“What changed since day one?”** The agent can answer from the saved values: signups rose from 12 to 31, up 19.
+
+## Optional: share a live chart
+
+`sync` uploads **all pending local history**, not just the demo, to your account and keeps the local database as a backup. To opt in, run:
+
+```bash
+npx -y graphmyanything-mcp@latest sync
+```
+
+Follow the sign-in instructions if prompted. Once sync finishes, ask for a **public link**:
+
+> <!-- fact:copy.hostedPrompt -->Use GraphMyAnything to chart the last seven days of demo.signups.count with share:true and return the live link.<!-- /fact -->
+
+Anyone with the link can view the chart. The demo uses saved values; setting up a daily `schedule` for a data source is a separate step.
+
+## Chart examples
 
 | Population (30y, dark) | GitHub stars (4 points, light) |
 |---|---|
@@ -8,7 +38,9 @@
 
 Charts include **x-axis date/time ticks**, **hover tooltips** on markers (open the SVG in a browser), and by default a single **end-value label** (`labels: last`). Every tool response includes `tokens_estimate` (payload size ÷ 4, approximate).
 
-## Start here
+## Reference
+
+**Pricing:** [graphmyanything.com](https://graphmyanything.com) — **Free:** <!-- fact:plans.free.metrics -->3<!-- /fact --> metrics, <!-- fact:plans.free.points fmt:compactK -->10k<!-- /fact --> points, <!-- fact:plans.free.readDays -->90<!-- /fact -->-day reads, <!-- fact:plans.free.shareLinks -->3<!-- /fact --> share links; **Pro:** <!-- fact:plans.founding.thenMonthlyUsd fmt:usd0 -->$9<!-- /fact -->/mo (auto-renews; cancel anytime) for higher limits (<!-- fact:plans.founding.metrics -->50<!-- /fact --> metrics, <!-- fact:plans.founding.points fmt:compact -->1M<!-- /fact --> points, full-history reads, <!-- fact:plans.founding.shareLinks -->100<!-- /fact --> share links).
 
 | Doc | Contents |
 |-----|----------|
@@ -19,25 +51,9 @@ Charts include **x-axis date/time ticks**, **hover tooltips** on markers (open t
 
 Agents: MCP resources **`usage-guide`** and **`chart-guide`**; initialize includes a short pointer to read them.
 
-## Install
+### Local storage
 
-**Recommended:** add the server to your editor:
-
-```bash
-npx graphmyanything-mcp setup
-```
-
-(`install` is an alias.) Writes your client MCP config (absolute paths, `graphmyanything-mcp@latest`), backs up the old file, and can run sign-in. **`sync` only links your account** — it does not enable MCP in the client.
-
-Manual / latest from npm:
-
-```bash
-npx -y graphmyanything-mcp@latest
-```
-
-**Pin a version (optional):** `npx -y graphmyanything-mcp@<!-- fact:package.version -->0.2.20<!-- /fact -->`
-
-Requires Node.js **22.13+** (built-in `node:sqlite`, no native compile step). Metrics persist at `~/.graphmyanything/metrics.db` (override with `GRAPHMYANYTHING_DB_PATH`). Charts are written beside the DB (`<db-dir>/charts/`) when the DB path is custom, or override with `GRAPHMYANYTHING_CHARTS_DIR`; default `~/.graphmyanything/charts/`.
+Metrics persist at `~/.graphmyanything/metrics.db` (override with `GRAPHMYANYTHING_DB_PATH`). Charts are written beside the DB (`<db-dir>/charts/`) when the DB path is custom, or override with `GRAPHMYANYTHING_CHARTS_DIR`; default `~/.graphmyanything/charts/`. To list recent SVG paths, run `npx -y graphmyanything-mcp@latest charts`.
 
 **No telemetry** — we do not phone home; install counts come from npm downloads only.
 
@@ -53,56 +69,29 @@ Requires Node.js **22.13+** (built-in `node:sqlite`, no native compile step). Me
 | `schedule` | **Hosted:** managed **daily** pollers → metrics (`test`/`create` for HTTP + JSONata/regex or GitHub/npm/PyPI presets; `list`/`run`/`pause`/`resume`/`delete`). Free: 1 schedule; Pro: 100. |
 | `guide` | Returns usage, chart, and/or schedule markdown (`topic`: `usage` \| `chart` \| `schedule`; omit for all). |
 
-### Hosted sync (v0.2+)
+## Hosted sync and troubleshooting
 
-```bash
-npx graphmyanything-mcp sync    # device code → upload local history → hosted mode
-npx graphmyanything-mcp status
-npx graphmyanything-mcp local   # force local mode
-npx graphmyanything-mcp logout
-```
+`setup --no-sync` skips sign-in without disconnecting an existing account. `sync` does not install or enable MCP. In hosted mode `share: false` suppresses the public link, not sync. Set `GRAPHMYANYTHING_MODE=local` in the MCP server environment to force local mode.
 
-API keys are stored in the **OS keychain** when available (macOS Keychain, Linux `secret-tool`, Windows Credential Manager). Otherwise they stay in `~/.graphmyanything/credentials.json` (`0600`, `_warning` field). Legacy `config.json` is still read and migrated. Env override: `GRAPHMYANYTHING_API_KEY` or `GMA_API_KEY`. **Agents must never read credential files** (see `llms.txt`).
+Run `npx -y graphmyanything-mcp@latest status` to check mode and plan usage. Use `npx -y graphmyanything-mcp@latest logout` to sign out without deleting local metrics.
 
-**Preflight:** `npx graphmyanything-mcp doctor` (or `--self-test`) checks Node, saved credentials (masked), and API reachability. If your MCP client config still pins an older `graphmyanything-mcp@0.2.x`, doctor warns to switch to `graphmyanything-mcp@latest` and restart the server. **`--version`** / **`-v`** print the package version.
+API keys use the OS keychain when available (macOS Keychain or Linux `secret-tool`). The fallback, including on Windows, is `~/.graphmyanything/credentials.json` (mode `0600`, override with `GRAPHMYANYTHING_CONFIG_PATH`). Legacy `config.json` is still read. `GRAPHMYANYTHING_API_KEY` or `GMA_API_KEY` overrides the saved key.
 
-When you run `graphmyanything-mcp` on a **TTY** (not launched by a client), it prints a short install check on **stderr** and **exits** — run **`setup`** next. Your IDE launches the same command with **piped stdio**, which starts the server. Use **`--stdio`** to force server mode in a terminal for manual testing.
+**Sign-in issues:** `npx -y graphmyanything-mcp@latest doctor` checks Node, credentials (masked) and API reachability. If the saved key is rejected, run `npx -y graphmyanything-mcp@latest sync` again and retry the tool. The server picks up refreshed credentials on the next call.
+
+Without a subcommand, the CLI prints a short install check and exits in an interactive terminal. Use `setup --no-sync` to configure your client. The client launches the server with piped stdio when you chat.
 
 **Agents:** If graphmyanything tools are not in your tool list, stop and ask the user to enable graphmyanything in their client's MCP settings. Never read `~/.graphmyanything` or any credentials file, never call the hosted API directly, and never drive the stdio server by hand.
 
 **Troubleshooting `spawn npx ENOENT`:** your MCP host cannot find `npx` on `PATH`. Install Node.js 22.13+, restart the client, or set `command` to the absolute path from `which npx` (same `args` as today).
 
-**Invalid, revoked, or stale API key:** `doctor` may report **API key rejected (revoked or from a deleted account)** when the stored key no longer works (deleted account, revoked key, or an old keychain entry under a *different* service name). Run the `sync` command `doctor` prints, then **restart the MCP server** in your client so the long-running process reloads credentials. `sync` alone does not update an already-running server.
+## Manual client config
 
-API key storage names (for manual cleanup):
+`setup` configures `graphmyanything-mcp@latest`. To pin a release, replace `latest` in the client config with a version such as **<!-- fact:package.version -->0.2.20<!-- /fact -->**. The client runs the server over stdio; leave `setup` and `--no-sync` out of the server arguments.
 
-| Platform | Service / attributes | Account / username |
-|----------|----------------------|--------------------|
-| macOS Keychain | `graphmyanything-mcp` (`-s`) | `graphmyanything` (`-a`) |
-| Linux secret-tool | `service=graphmyanything-mcp` | `username=graphmyanything` |
-| File fallback | `~/.graphmyanything/credentials.json` (0600) | — |
+### Cursor, Claude Desktop and portable `.mcp.json`
 
-Clean reset (then `sync` again):
-
-```bash
-# Prefer CLI logout (clears keychain + config secret; keeps metrics DB)
-npx -y graphmyanything-mcp@latest logout
-
-# macOS — delete only the package keychain item (not `graphmyanything` without `-mcp`)
-security delete-generic-password -s graphmyanything-mcp -a graphmyanything
-
-# Linux
-secret-tool clear service graphmyanything-mcp username graphmyanything
-
-# Nuclear: credentials + local config (metrics DB and charts may remain elsewhere)
-rm -rf ~/.graphmyanything
-```
-
-See [hosted API](https://github.com/casahome2000/graphmyanything/blob/master/docs/hosted-api.md).
-
-## Cursor
-
-`.cursor/mcp.json` or **Cursor Settings → MCP**:
+Merge this into Cursor's `~/.cursor/mcp.json`, Claude Desktop's `claude_desktop_config.json`, or a portable `.mcp.json`:
 
 ```json
 {
@@ -115,16 +104,15 @@ See [hosted API](https://github.com/casahome2000/graphmyanything/blob/master/doc
 }
 ```
 
-`setup` writes `"graphmyanything-mcp@latest"` as the npx package arg. Pin a specific version only if you need reproducibility (optional): `"graphmyanything-mcp@<!-- fact:package.version -->0.2.20<!-- /fact -->"` as the second arg.
+### VS Code
 
-## Claude Desktop
-
-`~/Library/Application Support/Claude/claude_desktop_config.json` (macOS) or `%APPDATA%\Claude\claude_desktop_config.json` (Windows):
+VS Code's user profile `mcp.json` uses `servers`, not `mcpServers`:
 
 ```json
 {
-  "mcpServers": {
+  "servers": {
     "graphmyanything": {
+      "type": "stdio",
       "command": "npx",
       "args": ["-y", "graphmyanything-mcp@latest"]
     }
@@ -132,7 +120,7 @@ See [hosted API](https://github.com/casahome2000/graphmyanything/blob/master/doc
 }
 ```
 
-## Claude Code
+### Claude Code
 
 ```bash
 claude mcp add graphmyanything -- npx -y graphmyanything-mcp@latest
