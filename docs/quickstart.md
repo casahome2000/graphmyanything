@@ -67,7 +67,7 @@ Run `npx -y graphmyanything-mcp@latest` followed by the command:
 
 `setup` uses `graphmyanything-mcp@latest` and backs up existing JSON files before editing them. To select a client explicitly, pass `cursor`, `claude-desktop`, `claude-code`, `vscode` or `windsurf` after `setup`. Claude Code uses its own CLI.
 
-For manual setup, merge the appropriate entry below into your client config. The client launches the server over stdio, so don't include `setup` or `--no-sync` in its arguments. For a reproducible pin, replace `latest` in the package argument with a version such as **<!-- fact:package.version -->0.2.20<!-- /fact -->**.
+For manual setup, merge the appropriate entry below into your client config. The client launches the server over stdio, so don't include `setup` or `--no-sync` in its arguments. For a reproducible pin, replace `latest` in the package argument with a version such as **<!-- fact:package.version -->0.2.21<!-- /fact -->**.
 
 ### Cursor, Claude Desktop, Windsurf and portable `.mcp.json`
 
@@ -122,7 +122,7 @@ docker build -t graphmyanything-mcp https://github.com/casahome2000/graphmyanyth
 docker run -i --rm -v gma-data:/data graphmyanything-mcp
 ```
 
-The image sets `GRAPHMYANYTHING_DB_PATH=/data/metrics.db`. It installs `graphmyanything-mcp` **<!-- fact:package.version -->0.2.20<!-- /fact -->** by default (`GMA_MCP_VERSION` build-arg). Point your MCP host at `docker run -i … graphmyanything-mcp` as the stdio command.
+The image sets `GRAPHMYANYTHING_DB_PATH=/data/metrics.db`. It installs `graphmyanything-mcp` **<!-- fact:package.version -->0.2.21<!-- /fact -->** by default (`GMA_MCP_VERSION` build-arg). Point your MCP host at `docker run -i … graphmyanything-mcp` as the stdio command.
 
 ## Where data lives
 
