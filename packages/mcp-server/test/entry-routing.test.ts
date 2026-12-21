@@ -51,7 +51,7 @@ describe("entry spawn", () => {
 
   it("piped stdin starts MCP (responds to initialize)", async () => {
     child = spawn(process.execPath, [serverJs], {
-      env: mcpSpawnEnv(),
+      env: mcpSpawnEnv("local", ":memory:"),
       stdio: ["pipe", "pipe", "pipe"],
     });
     const init = JSON.stringify({
@@ -83,16 +83,18 @@ describe("entry spawn", () => {
         : ["-q", "-c", `${process.execPath} ${serverJs}`, out];
     const r = spawnSync("script", scriptArgs, {
       encoding: "utf8",
-      env: mcpSpawnEnv(),
+      // macOS script cannot call tcgetattr on spawnSync's default socket.
+      stdio: ["ignore", "pipe", "pipe"],
+      env: mcpSpawnEnv("local", ":memory:"),
     });
     if (r.error && (r.error as NodeJS.ErrnoException).code === "ENOENT") {
       return; // no `script` on this host; unit tests cover message content
     }
-    expect(r.status).toBe(0);
+    expect(r.status, r.stderr).toBe(0);
     const err = fs.readFileSync(out, "utf8");
-    expect(err).toContain("installed.");
+    expect(err).toContain("does not configure your client");
     expect(err).toContain(QUICKSTART_URL);
-    expect(err).toContain("setup");
+    expect(err).toContain("npx -y graphmyanything-mcp@latest setup --no-sync");
     try {
       fs.unlinkSync(out);
     } catch {
@@ -102,7 +104,7 @@ describe("entry spawn", () => {
 
   it("--stdio on piped stdin still starts MCP", async () => {
     child = spawn(process.execPath, [serverJs, "--stdio"], {
-      env: mcpSpawnEnv(),
+      env: mcpSpawnEnv("local", ":memory:"),
       stdio: ["pipe", "pipe", "pipe"],
     });
     child.stdin!.write(

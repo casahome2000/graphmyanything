@@ -24,10 +24,16 @@ export function semverLessThan(a: string, b: string): boolean {
   return false;
 }
 
-export function findPinnedVersionInMcpConfig(root: unknown): string | null {
+export function findPinnedVersionInMcpConfig(root: unknown, client?: McpClientId): string | null {
   if (typeof root !== "object" || root === null) return null;
-  const servers = (root as { mcpServers?: Record<string, unknown> }).mcpServers;
-  const gma = servers?.graphmyanything;
+  const { servers, mcpServers } = root as {
+    servers?: Record<string, unknown>;
+    mcpServers?: Record<string, unknown>;
+  };
+  // Doctor knows the client. Ignore pins in inactive or obsolete sections.
+  const gma = client
+    ? (client === "vscode" ? servers : mcpServers)?.graphmyanything
+    : servers?.graphmyanything ?? mcpServers?.graphmyanything;
   if (typeof gma !== "object" || gma === null) return null;
   const args = (gma as { args?: unknown }).args;
   if (!Array.isArray(args)) return null;
@@ -47,12 +53,15 @@ const JSON_CONFIG_CLIENTS: McpClientId[] = [
   "vscode",
 ];
 
+function mcpJsonConfigs() {
+  return JSON_CONFIG_CLIENTS.flatMap((client) => {
+    const target = clientConfigTarget(client);
+    return target?.kind === "json-file" ? [{ client, configPath: target.path }] : [];
+  });
+}
+
 export function mcpJsonConfigPaths(): string[] {
-  return JSON_CONFIG_CLIENTS.map((id) => clientConfigTarget(id))
-    .filter(
-      (t): t is { kind: "json-file"; path: string } => t?.kind === "json-file",
-    )
-    .map((t) => t.path);
+  return mcpJsonConfigs().map(({ configPath }) => configPath);
 }
 
 export async function fetchNpmLatestVersion(
@@ -75,7 +84,7 @@ export async function doctorWarnIfPinnedBehindLatest(): Promise<void> {
   const latest = await fetchNpmLatestVersion();
   if (!latest) return;
 
-  for (const configPath of mcpJsonConfigPaths()) {
+  for (const { client, configPath } of mcpJsonConfigs()) {
     if (!fs.existsSync(configPath)) continue;
     let root: unknown;
     try {
@@ -83,7 +92,7 @@ export async function doctorWarnIfPinnedBehindLatest(): Promise<void> {
     } catch {
       continue;
     }
-    const pinned = findPinnedVersionInMcpConfig(root);
+    const pinned = findPinnedVersionInMcpConfig(root, client);
     if (!pinned || !semverLessThan(pinned, latest)) continue;
     console.warn(
       `MCP config (${configPath}): pinned graphmyanything-mcp@${pinned} (npm latest ${latest}). ` +

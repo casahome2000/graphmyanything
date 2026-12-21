@@ -29,6 +29,19 @@ describe("mcp config pin helpers", () => {
     expect(findPinnedVersionInMcpConfig(root)).toBeNull();
   });
 
+  it("checks the active client section, not a stale VS Code entry", () => {
+    const root = {
+      servers: { graphmyanything: { type: "stdio", args: ["graphmyanything-mcp@0.2.12"] } },
+      mcpServers: { graphmyanything: { args: ["graphmyanything-mcp@0.2.10"] } },
+    };
+    expect(findPinnedVersionInMcpConfig(root)).toBe("0.2.12");
+    expect(findPinnedVersionInMcpConfig(root, "vscode")).toBe("0.2.12");
+    expect(findPinnedVersionInMcpConfig(root, "cursor")).toBe("0.2.10");
+    root.servers.graphmyanything.args = ["graphmyanything-mcp@latest"];
+    expect(findPinnedVersionInMcpConfig(root, "vscode")).toBeNull();
+    expect(findPinnedVersionInMcpConfig({ mcpServers: root.mcpServers }, "vscode")).toBeNull();
+  });
+
   it("compares semver", () => {
     expect(semverLessThan("0.2.10", "0.2.12")).toBe(true);
     expect(semverLessThan("0.2.12", "0.2.12")).toBe(false);

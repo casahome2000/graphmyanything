@@ -1,6 +1,7 @@
 import { createInterface } from "node:readline";
 import { spawnSync } from "node:child_process";
 import { linkDeviceAndSync } from "../cli/sync-auth.js";
+import { redactSecretsInText } from "../lib/mask-secret.js";
 import {
   MCP_CLIENT_LABEL,
   STARTER_PROMPT,
@@ -12,20 +13,18 @@ import {
 import { buildMcpServerEntry } from "./spawn-paths.js";
 import { mergeGraphmyanythingServer } from "./merge-config.js";
 
-function ask(
-  question: string,
-  defaultYes = true,
-): Promise<boolean> {
-  if (!process.stdin.isTTY) return Promise.resolve(defaultYes);
+function confirmSync(): Promise<boolean> {
+  if (!process.stdin.isTTY) return Promise.resolve(false);
   return new Promise((resolve) => {
     const rl = createInterface({ input: process.stdin, output: process.stderr });
-    const hint = defaultYes ? "[Y/n]" : "[y/N]";
-    rl.question(`${question} ${hint} `, (ans) => {
-      rl.close();
-      const a = ans.trim().toLowerCase();
-      if (!a) resolve(defaultYes);
-      else resolve(a === "y" || a === "yes");
-    });
+    rl.once("close", () => resolve(false));
+    rl.question(
+      "Link your GraphMyAnything account and upload pending local points now? [y/N] ",
+      (ans) => {
+        resolve(/^(y|yes)$/i.test(ans.trim()));
+        rl.close();
+      },
+    );
   });
 }
 
@@ -68,17 +67,24 @@ export async function runSetup(opts: SetupOptions = {}): Promise<number> {
   );
 
   let client = parseClientArg(opts.clientArg);
-  const detected = detectInstalledClients();
   if (!client) {
+    if (opts.clientArg) {
+      console.error(`Unknown client: ${opts.clientArg}. Run \`graphmyanything-mcp setup --help\`.`);
+      return 1;
+    }
+    const detected = detectInstalledClients();
     if (detected.length === 0) {
       console.error(
         "No supported MCP client detected. Install Cursor, Claude Desktop, Claude Code, VS Code, or Windsurf, then run setup again.",
       );
       return 1;
     }
-    if (detected.length === 1) client = detected[0]!;
-    else if (opts.yes) client = detected[0]!;
-    else client = await pickClientInteractive(detected);
+    if (detected.length === 1 || opts.yes) client = detected[0]!;
+    else if (process.stdin.isTTY) client = await pickClientInteractive(detected);
+    else {
+      console.error(`Multiple clients detected. Run setup with a client name: ${detected.join(", ")}.`);
+      return 1;
+    }
   }
 
   const target = clientConfigTarget(client);
@@ -94,18 +100,28 @@ export async function runSetup(opts: SetupOptions = {}): Promise<number> {
     }
     console.error(`Updated Claude Code MCP registry for graphmyanything.`);
   } else {
-    mergeGraphmyanythingServer(target.path, entry);
-    console.error(`Wrote ${target.path} (backup created if file existed).`);
+    try {
+      mergeGraphmyanythingServer(target.path, entry, client);
+    } catch (err) {
+      console.error(err instanceof Error ? err.message : String(err));
+      return 1;
+    }
+    console.error(`Configured graphmyanything in ${target.path}.`);
   }
 
-  let signedIn = false;
-  if (!opts.skipSync) {
-    const doSync = opts.yes ? true : await ask("Link your GraphMyAnything account now?", true);
-    if (doSync) {
-      const code = await linkDeviceAndSync();
-      signedIn = code === 0;
-      if (!signedIn) console.error("Sign-in incomplete — run `graphmyanything-mcp sync` later.");
+  if (!opts.skipSync && !opts.yes && await confirmSync()) {
+    let synced = false;
+    try {
+      synced = (await linkDeviceAndSync()) === 0;
+    } catch (err) {
+      console.error(redactSecretsInText(err instanceof Error ? err.message : String(err)));
     }
+    if (!synced) console.error("Sync incomplete — run `graphmyanything-mcp sync` later.");
+  } else {
+    console.error(
+      "Sync skipped. Use `graphmyanything-mcp setup --no-sync` for local setup, " +
+        "or `graphmyanything-mcp sync` later to upload pending local points.",
+    );
   }
 
   const label = MCP_CLIENT_LABEL[client];

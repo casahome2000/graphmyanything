@@ -65,7 +65,8 @@
     }
   },
   "copy": {
-    "starterPrompt": "Using the graphmyanything MCP server, backfill the last 14 days of GitHub star counts for modelcontextprotocol/servers into metric github.stars.modelcontextprotocol.servers (use realistic illustrative daily values shaped around the public API), query the 14-day trend, give a one-line insight, then chart it as a dark line chart and return the live share link.",
+    "starterPrompt": "Use GraphMyAnything to save 12, 18, 15, 24 and 31 as daily values for demo.signups.count over the last five days, ending today. Make a line chart with share:false and give me the SVG path.",
+    "hostedPrompt": "Use GraphMyAnything to chart the last seven days of demo.signups.count with share:true and return the live link.",
     "tagline": "Build once, ask forever.",
     "headline": "Build once. Ask forever.",
     "repoAbout": "Build once, ask forever. Chart and metric memory for AI agents over MCP. Local-first, optional hosted sync. MIT.",

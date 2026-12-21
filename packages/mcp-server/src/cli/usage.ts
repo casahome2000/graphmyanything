@@ -28,11 +28,11 @@ export function printRootHelp(): void {
   const text = `graphmyanything-mcp — Metric memory MCP server (stdio) or CLI
 
 Usage:
-  graphmyanything-mcp                 Installed check on a TTY; MCP stdio when piped
+  graphmyanything-mcp                 Runtime check on a TTY; MCP stdio when piped
   graphmyanything-mcp --stdio         Force MCP stdio server (e.g. manual testing on a TTY)
   graphmyanything-mcp setup [client]  Add MCP server to your editor (use this first)
   graphmyanything-mcp install         Alias for setup
-  graphmyanything-mcp sync            Link account only (does not enable MCP in client)
+  graphmyanything-mcp sync            Link account and upload pending local points
   graphmyanything-mcp status          Mode, paths, and hosted account summary
   graphmyanything-mcp local           Force local-only mode in config
   graphmyanything-mcp logout          Clear saved API key
@@ -50,10 +50,10 @@ ${ENV_BLOCK}
 Hosted sign-in: ${CONNECT} (device code flow via sync)
 
 Examples:
+  npx -y graphmyanything-mcp@latest setup --no-sync
   npx graphmyanything-mcp --help
   npx graphmyanything-mcp sync
   GMA_API_KEY=gma_… npx graphmyanything-mcp status
-  npx -y graphmyanything-mcp@latest
   npx graphmyanything-mcp --stdio   # manual MCP stdio test on a TTY
 `;
   process.stdout.write(text);
@@ -62,19 +62,20 @@ Examples:
 const COMMAND_HELP: Record<string, string> = {
   setup: `graphmyanything-mcp setup [client] — Add graphmyanything to your MCP client
 
-Detects Cursor, Claude Desktop, Claude Code, VS Code, or Windsurf. Writes absolute
-npx paths with graphmyanything-mcp@latest into the client config (backup first). Optionally runs
-account sign-in (device code). Does not replace other MCP servers.
+Detects Cursor, Claude Desktop, Claude Code, VS Code, or Windsurf. Backs up an
+existing JSON config before changing it and preserves other MCP servers.
+Sync links your account and uploads pending local points. Default: no sync.
 
 Usage:
-  graphmyanything-mcp setup [client] [--yes]
-  graphmyanything-mcp install [client]
+  graphmyanything-mcp setup [client] [--yes] [--no-sync]
+  graphmyanything-mcp install [client] [--yes] [--no-sync]
 
 Flags:
-  --yes, -y     Skip prompts (pick first detected client; default yes to sign-in)
+  --yes, -y     Skip prompts (pick first detected client if omitted; no sync)
+  --no-sync     Skip the sync prompt for local setup; does not change existing credentials
 
 Examples:
-  graphmyanything-mcp setup
+  graphmyanything-mcp setup --no-sync
   graphmyanything-mcp setup cursor --yes
 
 ${ENV_BLOCK}
@@ -82,8 +83,8 @@ ${ENV_BLOCK}
 
   sync: `graphmyanything-mcp sync — Link account and upload local metrics
 
-Sign-in only: does NOT add or enable the MCP server in your editor (use setup first).
-Uploads points from your local SQLite DB to your hosted GraphMyAnything account.
+Does NOT add or enable the MCP server in your editor (use setup first).
+Uploads pending points from your local SQLite DB to your hosted GraphMyAnything account.
 If no API key is saved, opens device authorization at ${CONNECT}.
 
 Usage:

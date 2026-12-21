@@ -2,13 +2,41 @@
 
 **<!-- fact:copy.headline -->Build once. Ask forever.<!-- /fact -->**
 
-[`graphmyanything-mcp`](https://www.npmjs.com/package/graphmyanything-mcp) is a local-first [Model Context Protocol](https://modelcontextprotocol.io) server: store time-series metrics in SQLite, answer chart questions with token-efficient tool calls instead of throwaway Python, and render SVG charts on disk. Optional **hosted sync** adds shareable chart links while keeping a local backup.
+[`graphmyanything-mcp`](https://www.npmjs.com/package/graphmyanything-mcp) lets your AI agent save metrics in SQLite, draw SVG charts and answer follow-up questions from the same data. Your first chart needs no account.
+
+## Quick start
+
+With **Node.js 22.13+**, run this in a terminal:
+
+```bash
+npx -y graphmyanything-mcp@latest setup --no-sync
+```
+
+Choose your MCP client if prompted. Enable **graphmyanything** in its MCP settings or restart the client, then paste this into chat:
+
+> <!-- fact:copy.starterPrompt -->Use GraphMyAnything to save 12, 18, 15, 24 and 31 as daily values for demo.signups.count over the last five days, ending today. Make a line chart with share:false and give me the SVG path.<!-- /fact -->
+
+Open the returned `.svg` path in your browser or editor. You should see **five points**, dipping on day three and ending at 31. Ask **“What changed since day one?”** The agent can answer from the saved values: signups rose from 12 to 31, up 19.
+
+## Optional: share a live chart
+
+`sync` uploads **all pending local history**, not just the demo, to your account and keeps the local database as a backup. To opt in, run:
+
+```bash
+npx -y graphmyanything-mcp@latest sync
+```
+
+Follow the sign-in instructions if prompted. Once sync finishes, ask for a **public link**:
+
+> <!-- fact:copy.hostedPrompt -->Use GraphMyAnything to chart the last seven days of demo.signups.count with share:true and return the live link.<!-- /fact -->
+
+Anyone with the link can view the chart. The demo uses saved values; setting up a daily `schedule` for a data source is a separate step.
+
+## Reference
 
 **Registry name:** `io.github.casahome2000/graphmyanything-mcp` · **License:** MIT
 
 **Pricing:** [graphmyanything.com](https://graphmyanything.com) — **Free:** <!-- fact:plans.free.metrics -->3<!-- /fact --> metrics, <!-- fact:plans.free.points fmt:compactK -->10k<!-- /fact --> points, <!-- fact:plans.free.readDays -->90<!-- /fact -->-day reads, <!-- fact:plans.free.shareLinks -->3<!-- /fact --> share links; **Pro:** <!-- fact:plans.founding.thenMonthlyUsd fmt:usd0 -->$9<!-- /fact -->/mo (auto-renews; cancel anytime) for higher limits (<!-- fact:plans.founding.metrics -->50<!-- /fact --> metrics, <!-- fact:plans.founding.points fmt:compact -->1M<!-- /fact --> points, full-history reads, <!-- fact:plans.founding.shareLinks -->100<!-- /fact --> share links).
-
-## Start here
 
 | Doc | Audience |
 |-----|----------|
@@ -18,14 +46,6 @@
 
 MCP resources for agents: **`usage-guide`**, **`chart-guide`** (not duplicated in `tools/list`).
 
-## Quick start
-
-```bash
-claude mcp add graphmyanything -- npx -y graphmyanything-mcp@latest
-```
-
-Then ask your agent: *Track my MRR of 84,210 today, then chart the last 90 days and tell me the trend.*
-
 ## What it does
 
 1. **Track** values (single points, batches, or historical series).
@@ -34,17 +54,7 @@ Then ask your agent: *Track my MRR of 84,210 today, then chart the last 90 days 
 4. **Forget** hard-delete points, ranges, or a whole metric (`confirm` when `all: true`).
 5. **Chart** dark/light **640×320 SVG** locally; in **hosted** mode returns share `url` (`https://graphmyanything.com/c/<id>`). `include_embed: true` adds embed URLs; `share: false` omits the public URL. Tool payloads include `tokens_estimate` (chars ÷ 4, approximate).
 
-Data stays on your machine by default. **`graphmyanything-mcp sync`** (v0.2+) opts into hosted mode with device-code auth while keeping a local SQLite backup. See [quickstart](./docs/quickstart.md) and [hosted API contract](./docs/hosted-api.md).
-
-## Install
-
-**Node.js 22.13+** (built-in `node:sqlite`, no native compile step):
-
-```bash
-npx -y graphmyanything-mcp@latest
-```
-
-**Pin a version (optional):** `npx -y graphmyanything-mcp@<!-- fact:package.version -->0.2.20<!-- /fact -->`
+`--no-sync` skips sign-in; it does not disconnect an existing account. In hosted mode `share: false` suppresses the public link, not sync. See the [hosted API contract](./docs/hosted-api.md).
 
 ### Local paths & env vars
 
@@ -59,7 +69,7 @@ npx -y graphmyanything-mcp@latest
 | `GRAPHMYANYTHING_CHARTS_DIR` | Custom chart output directory (otherwise `charts/` next to the DB when the DB path is custom) |
 | `GRAPHMYANYTHING_MODE` | Set to `local` to force local mode |
 | `GRAPHMYANYTHING_API_KEY` / `GMA_API_KEY` | Hosted mode API key (overrides config file) |
-| `GRAPHMYANYTHING_CONFIG_PATH` | Custom path for `config.json` (default `~/.graphmyanything/config.json`, mode `0600`) |
+| `GRAPHMYANYTHING_CONFIG_PATH` | Custom credentials file (default `~/.graphmyanything/credentials.json`, mode `0600`; legacy `config.json` is still read) |
 | `GRAPHMYANYTHING_API_BASE` | Override hosted API base (testing) |
 
 **No telemetry** in the MCP server — we do not phone home from your agent sessions.
@@ -72,7 +82,7 @@ npx -y graphmyanything-mcp@latest
 | **forget** | Delete point, range, or whole metric (`confirm` when `all:true`) | `forget(metric="stripe.mrr", ts=1732147200)` |
 | **query** | Compact summary (latest, min, max, mean, trend, % change), optional downsampled points within a token budget | `query(metric="stripe.mrr", range="90d", token_budget=200, points="auto")` |
 | **insight** | Plain-English trend, anomalies, and a simple forecast | `insight(metric="stripe.mrr", range="90d")` |
-| **chart** | Labeled **640×320 SVG**; **local:** `path`; **hosted:** share `url` by default; `include_embed: true` for embed URLs; `share: false` keeps local-only | `chart(...)` → `url` and/or local `path` |
+| **chart** | Labeled **640×320 SVG**; **local:** `path`; **hosted:** share `url` by default; `include_embed: true` for embed URLs; `share: false` omits the public URL | `chart(...)` → `url` and/or local `path` |
 | **schedule** | Hosted daily auto-updates: test/create HTTP or preset pollers; list, run, pause, resume, delete (Free **1** / Pro **100** daily schedules) | `schedule(action="test", source_type="http", …)` then `create` |
 | **guide** | Full usage, chart, or schedule markdown (`topic`: `usage` \| `chart` \| `schedule`; omit for all) | `guide(topic="schedule")` |
 
@@ -82,9 +92,11 @@ Pure chart/summary/insight logic (no I/O) lives in [`packages/core`](packages/co
 
 ## Client config
 
-### Cursor
+`setup` configures `graphmyanything-mcp@latest`. To pin a release, replace `latest` in the client config with a version such as **<!-- fact:package.version -->0.2.20<!-- /fact -->**. The client runs the server over stdio; leave `setup` and `--no-sync` out of the server arguments.
 
-`.cursor/mcp.json` or **Settings → MCP**:
+### Cursor, Claude Desktop and portable `.mcp.json`
+
+Merge this into Cursor's `~/.cursor/mcp.json`, Claude Desktop's `claude_desktop_config.json`, or a portable `.mcp.json`:
 
 ```json
 {
@@ -97,14 +109,15 @@ Pure chart/summary/insight logic (no I/O) lives in [`packages/core`](packages/co
 }
 ```
 
-### Claude Desktop
+### VS Code
 
-`claude_desktop_config.json`:
+VS Code's user profile `mcp.json` uses `servers`, not `mcpServers`:
 
 ```json
 {
-  "mcpServers": {
+  "servers": {
     "graphmyanything": {
+      "type": "stdio",
       "command": "npx",
       "args": ["-y", "graphmyanything-mcp@latest"]
     }
@@ -120,7 +133,7 @@ claude mcp add graphmyanything -- npx -y graphmyanything-mcp@latest
 
 ## n8n
 
-Scheduled **track → query → insight → chart** template: [`integrations/n8n/`](integrations/n8n/) (import `track-stripe-mrr-daily.json`, MCP Client stdio, `graphmyanything-mcp@latest` with optional pin `<!-- fact:package.version -->0.2.20<!-- /fact -->`).
+Scheduled **track → query → insight → chart** template: [`integrations/n8n/`](integrations/n8n/) (import `track-stripe-mrr-daily.json`, MCP Client stdio, `graphmyanything-mcp@latest`).
 
 ## Why tokens matter (one chart question)
 
@@ -146,10 +159,6 @@ Reproducible benchmark: [`benchmarks/token-benchmark/`](benchmarks/token-benchma
 - **Best-case** file Python (pre-cached script, no discovery) ≈ **<!-- fact:benchmark.bestCaseScriptTokens -->167<!-- /fact -->** tokens — deliberate lower bound; citing without full E2E is misleading.
 
 A script that already exists and needs no discovery can still be cheaper (~<!-- fact:benchmark.bestCaseScriptTokens -->167<!-- /fact --> tokens); GraphMyAnything wins on the full workflow and on repeat questions.
-
-## Hosted live charts
-
-Run `npx -y graphmyanything-mcp@latest sync` to link a free account. Your local history uploads, and `chart` returns a live share link at `https://graphmyanything.com/c/<id>` by default (`include_embed: true` when you need embed URLs). Pass `share: false` to keep a chart local. Plan limits and billing: [graphmyanything.com](https://graphmyanything.com).
 
 ## Repo map
 

@@ -50,6 +50,31 @@ describe("local mode guard rails", () => {
     fs.rmSync(base, { recursive: true, force: true });
   });
 
+  it("renders the quick start SVG and recalls the same five values after reopening", async () => {
+    const base = fs.mkdtempSync(path.join(os.tmpdir(), "gma-quickstart-"));
+    const customDb = path.join(base, "metrics.db");
+    setEnv("GRAPHMYANYTHING_MODE", "local");
+    setEnv("GRAPHMYANYTHING_DB_PATH", customDb);
+    setEnv("GRAPHMYANYTHING_CHARTS_DIR", path.join(base, "charts"));
+    const metric = "demo.signups.count";
+    const today = Math.floor(Date.now() / 86400000) * 86400;
+    const points = [12, 18, 15, 24, 31].map((value, i) => ({ value, ts: today - (4 - i) * 86400 }));
+    const rt: ToolRuntime = { mode: "local", db: openDatabase(customDb) };
+    try {
+      expect(await runTrack(rt, { metric, points })).toMatchObject({ written: 5 });
+      const chart = await runChart(rt, { metric, type: "line", share: false });
+      expect(chart.url).toBeNull();
+      expect(fs.readFileSync(chart.path as string, "utf8")).toContain("<svg");
+      rt.db.close();
+      rt.db = openDatabase(customDb);
+      const recall = await runQuery(rt, { metric, range: "7d", points: 0 });
+      expect(recall.s).toMatchObject({ n: 5, mn: 12, mx: 31, l: 31 });
+    } finally {
+      rt.db.close();
+      fs.rmSync(base, { recursive: true, force: true });
+    }
+  });
+
   it("millisecond track timestamps round-trip through query", async () => {
     const db = openDatabase(dbPath);
     const rt: ToolRuntime = { mode: "local", db, client: undefined };

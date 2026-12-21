@@ -1,3 +1,3 @@
 /** Canonical first prompt printed by `setup` and documented in quickstart / facts. */
 export const STARTER_PROMPT =
-  "Using the graphmyanything MCP server, backfill the last 14 days of GitHub star counts for modelcontextprotocol/servers into metric github.stars.modelcontextprotocol.servers (use realistic illustrative daily values shaped around the public API), query the 14-day trend, give a one-line insight, then chart it as a dark line chart and return the live share link.";
+  "Use GraphMyAnything to save 12, 18, 15, 24 and 31 as daily values for demo.signups.count over the last five days, ending today. Make a line chart with share:false and give me the SVG path.";
